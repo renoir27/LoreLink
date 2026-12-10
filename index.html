@@ -950,6 +950,41 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  html.dark .node-dragging {
  box-shadow: 0 26px 48px -10px rgba(0, 0, 0, 0.72), 0 8px 18px -4px rgba(0, 0, 0, 0.45);
  }
+
+ /* 내 서재 작품 드래그 재배치 스타일 */
+ .shelf-item-touch-guard {
+ -webkit-touch-callout: none;
+ -webkit-user-select: none;
+ user-select: none;
+ }
+ .shelf-reorder-active [data-shelf-item] {
+ touch-action: none;
+ cursor: grab;
+ }
+ .shelf-reorder-active [data-shelf-item]:active {
+ cursor: grabbing;
+ }
+ .shelf-drag-placeholder {
+ opacity: 0.22;
+ transform: scale(0.95);
+ outline: 2px dashed var(--border-strong);
+ outline-offset: 4px;
+ border-radius: 12px;
+ transition: opacity 0.16s ease, transform 0.16s ease;
+ }
+ .shelf-drag-ghost {
+ position: fixed;
+ top: 0;
+ left: 0;
+ z-index: 65;
+ pointer-events: none;
+ margin: 0;
+ will-change: transform;
+ filter: drop-shadow(0 22px 28px rgba(15, 23, 42, 0.34));
+ }
+ html.dark .shelf-drag-ghost {
+ filter: drop-shadow(0 24px 32px rgba(0, 0, 0, 0.72));
+ }
  </style>
 </head>
 <body class="min-h-full">
@@ -1016,14 +1051,30 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  <!-- 탭 2: 내 서재 (갤러리 선반 뷰 & 리스트 뷰) -->
  <main id="panel-shelf" class="hidden flex-1 w-full max-w-5xl mx-auto px-5 pt-4 pb-10">
- <!-- 상단 경량 텍스트 필터 + 뷰 전환 버튼 -->
- <div class="flex items-center justify-between gap-3 mb-6">
+ <!-- 상단 경량 텍스트 필터 + 순서 변경 / 뷰 전환 버튼 -->
+ <div class="flex items-center justify-between gap-2 mb-4">
  <div id="shelf-media-filters" class="flex items-center gap-4 overflow-x-auto no-scrollbar py-1 flex-1 min-w-0"></div>
+ <div class="flex items-center gap-1.5 shrink-0">
+ <button type="button" id="shelf-reorder-btn"
+ class="h-8 px-3 rounded-full border text-[12px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition active:scale-95"
+ style="background: var(--bg-elevated); border-color: var(--border-strong); color: var(--text-primary);"
+ aria-pressed="false" aria-label="서재 작품 순서 변경">
+ </button>
  <button type="button" id="shelf-view-toggle-btn"
  class="h-8 px-3 rounded-full border text-[12px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition active:scale-95"
  style="background: var(--bg-elevated); border-color: var(--border-strong); color: var(--text-primary);"
  aria-label="서재 선반/리스트 전환">
  </button>
+ </div>
+ </div>
+
+ <!-- 순서 변경 모드 안내 배너 -->
+ <div id="shelf-reorder-banner" class="hidden mb-4 px-3.5 py-2 rounded-2xl border flex items-center justify-between gap-2 text-[11.5px] font-medium"
+ style="background: var(--bg-subtle); border-color: var(--border-strong); color: var(--text-secondary);">
+ <span>작품을 끌어서 원하는 자리에 놓거나 화살표로 옮겨 보세요</span>
+ <button type="button" id="shelf-reorder-done-btn"
+ class="h-7 px-3 rounded-full text-[11.5px] font-bold shrink-0 transition active:scale-95"
+ style="background: var(--accent-solid); color: var(--accent-solid-fg);">완료</button>
  </div>
 
  <!-- 선반 / 리스트 콘텐츠 -->
@@ -1351,7 +1402,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  bookmark: (s = 12) => svgIcon('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>', s),
  star: (s = 14) => svgIcon('<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>', s),
  starFill: (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
- help: (s = 14) => svgIcon('<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>', s)
+ help: (s = 14) => svgIcon('<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>', s),
+ gripVertical: (s = 14) => svgIcon('<circle cx="9" cy="5" r="1" fill="currentColor"/><circle cx="9" cy="12" r="1" fill="currentColor"/><circle cx="9" cy="19" r="1" fill="currentColor"/><circle cx="15" cy="5" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="19" r="1" fill="currentColor"/>', s),
+ arrowUpDown: (s = 14) => svgIcon('<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>', s)
  };
 
  /* =========================================================================
@@ -3743,6 +3796,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  screen: 'home', // 'home' | 'canvas'
  homeTab: 'now', // 'now' | 'shelf'
  shelfView: 'shelf', // 'shelf' | 'list'
+ shelfReorderMode: false,
  filterMedia: '전체',
  carouselIndex: 0,
  activeWorkId: null,
@@ -4942,6 +4996,434 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  return 3;
  }
 
+ // 내 서재 작품 드래그 & 순서 변경 관리자 (선반/리스트 · 터치/마우스/키보드 · 매체 필터 호환 · FLIP 애니메이션)
+ const ShelfReorderManager = {
+ active: false,
+ pending: false,
+ pointerId: null,
+ workId: null,
+ originIds: null,
+ startX: 0,
+ startY: 0,
+ lastX: 0,
+ lastY: 0,
+ offsetX: 0,
+ offsetY: 0,
+ ghostEl: null,
+ sourceEl: null,
+ longPressTimer: null,
+ autoScrollRaf: null,
+ lastSwapAt: 0,
+ suppressClickUntil: 0,
+ isList: false,
+ windowBound: false,
+
+ isDragging(workId = null) {
+ if (!this.active) return false;
+ return workId ? this.workId === workId : true;
+ },
+
+ shouldSuppressClick() {
+ return this.active || Date.now() < this.suppressClickUntil;
+ },
+
+ bindGlobalOnce() {
+ if (this.windowBound) return;
+ this.windowBound = true;
+
+ window.addEventListener('pointermove', (e) => this.onPointerMove(e), { passive: true });
+ window.addEventListener('pointerup', (e) => this.onPointerEnd(e, false));
+ window.addEventListener('pointercancel', (e) => this.onPointerEnd(e, true));
+ window.addEventListener('blur', () => {
+ if (this.active || this.pending) this.cancelDrag(true);
+ });
+ // iOS Safari에서 롱프레스 직후 드래그 활성화 시 페이지 바운스 스크롤 차단 (비활성 시에는 일반 스크롤 유지)
+ document.addEventListener('touchmove', (e) => {
+ if (this.active) e.preventDefault();
+ }, { passive: false });
+ },
+
+ getFilteredWorks() {
+ return appData.works.filter(w =>
+ uiState.filterMedia === '전체' || w.media === uiState.filterMedia
+ );
+ },
+
+ // 현재 매체 필터가 켜져 있어도 다른 매체 작품의 상대 위치를 보존하면서 필터 내 작품만 재배치
+ applyReorderedWorkIds(fromWorkId, targetWorkId) {
+ if (!fromWorkId || !targetWorkId || fromWorkId === targetWorkId) return false;
+
+ if (uiState.filterMedia === '전체') {
+ const fromIdx = appData.works.findIndex(w => w.id === fromWorkId);
+ const toIdx = appData.works.findIndex(w => w.id === targetWorkId);
+ if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return false;
+ const [moved] = appData.works.splice(fromIdx, 1);
+ appData.works.splice(toIdx, 0, moved);
+ return true;
+ }
+
+ const matchingIndices = [];
+ const matchingWorks = [];
+ appData.works.forEach((w, idx) => {
+ if (w.media === uiState.filterMedia) {
+ matchingIndices.push(idx);
+ matchingWorks.push(w);
+ }
+ });
+ const fFrom = matchingWorks.findIndex(w => w.id === fromWorkId);
+ const fTo = matchingWorks.findIndex(w => w.id === targetWorkId);
+ if (fFrom === -1 || fTo === -1 || fFrom === fTo) return false;
+
+ const [moved] = matchingWorks.splice(fFrom, 1);
+ matchingWorks.splice(fTo, 0, moved);
+ matchingIndices.forEach((globalIdx, i) => {
+ appData.works[globalIdx] = matchingWorks[i];
+ });
+ return true;
+ },
+
+ restoreWorkOrderByIds(orderedIds) {
+ if (!Array.isArray(orderedIds)) return;
+ const map = new Map(appData.works.map(w => [w.id, w]));
+ const restored = [];
+ orderedIds.forEach(id => {
+ if (map.has(id)) {
+ restored.push(map.get(id));
+ map.delete(id);
+ }
+ });
+ map.forEach(w => restored.push(w));
+ appData.works = restored;
+ },
+
+ captureItemRects() {
+ const map = new Map();
+ document.querySelectorAll('#shelf-content [data-shelf-item]').forEach(el => {
+ const id = el.dataset.shelfItem;
+ if (id) map.set(id, el.getBoundingClientRect());
+ });
+ return map;
+ },
+
+ animateFlip(oldRects, skipId = null) {
+ if (prefersReducedMotion() || !oldRects || !oldRects.size) return;
+ document.querySelectorAll('#shelf-content [data-shelf-item]').forEach(el => {
+ const id = el.dataset.shelfItem;
+ if (!id || id === skipId) return;
+ const prev = oldRects.get(id);
+ if (!prev) return;
+ const next = el.getBoundingClientRect();
+ const dx = prev.left - next.left;
+ const dy = prev.top - next.top;
+ if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+ el.style.transition = 'none';
+ el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+ void el.offsetWidth;
+ el.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+ el.style.transform = 'translate3d(0, 0, 0)';
+ const clearStyle = () => {
+ el.style.transition = '';
+ el.style.transform = '';
+ };
+ el.addEventListener('transitionend', clearStyle, { once: true });
+ setTimeout(clearStyle, 260);
+ });
+ },
+
+ async commitOrderChange(originIds, options = {}) {
+ const { silentSuccess = false } = options;
+ const curIds = appData.works.map(w => w.id);
+ const changed = originIds.length === curIds.length && originIds.some((id, i) => id !== curIds[i]);
+ if (!changed) return true;
+
+ const savedOk = await persistData({ forceFull: true });
+ if (!savedOk) {
+ this.restoreWorkOrderByIds(originIds);
+ renderShelfTab();
+ return false;
+ }
+ if (!silentSuccess) {
+ showToast('서재 순서를 저장했습니다');
+ }
+ return true;
+ },
+
+ async moveWorkByStep(workId, delta, options = {}) {
+ if (isCorruptedLocked()) {
+ showToast('손상 보호 잠금 중에는 서재 순서를 변경할 수 없습니다', null, { isError: true });
+ return false;
+ }
+ const filtered = this.getFilteredWorks();
+ const curIdx = filtered.findIndex(w => w.id === workId);
+ const nextIdx = curIdx + delta;
+ if (curIdx === -1 || nextIdx < 0 || nextIdx >= filtered.length) return false;
+
+ const targetWorkId = filtered[nextIdx].id;
+ const originIds = appData.works.map(w => w.id);
+ const oldRects = this.captureItemRects();
+ if (!this.applyReorderedWorkIds(workId, targetWorkId)) return false;
+
+ vibrate(8);
+ renderShelfTab();
+ this.animateFlip(oldRects, null);
+
+ if (options.refocusSelector) {
+ const focusTarget = document.querySelector(options.refocusSelector);
+ if (focusTarget && typeof focusTarget.focus === 'function') {
+ try { focusTarget.focus({ preventScroll: true }); } catch (_) {}
+ }
+ }
+
+ return await this.commitOrderChange(originIds, { silentSuccess: false });
+ },
+
+ onItemPointerDown(e, workId, itemEl) {
+ if (e.pointerType === 'mouse' && e.button !== 0) return;
+ if (e.target.closest('[data-edit-work]') || e.target.closest('[data-move-dir]')) return;
+ if (this.getFilteredWorks().length < 2) return;
+ if (isCorruptedLocked()) {
+ if (uiState.shelfReorderMode) {
+ showToast('손상 보호 잠금 중에는 서재 순서를 변경할 수 없습니다', null, { isError: true });
+ }
+ return;
+ }
+
+ this.bindGlobalOnce();
+ this.clearTimers();
+
+ this.pending = true;
+ this.active = false;
+ this.pointerId = e.pointerId;
+ this.workId = workId;
+ this.sourceEl = itemEl;
+ this.isList = uiState.shelfView === 'list';
+ this.startX = e.clientX;
+ this.startY = e.clientY;
+ this.lastX = e.clientX;
+ this.lastY = e.clientY;
+
+ const holdDelay = uiState.shelfReorderMode ? 110 : 260;
+ this.longPressTimer = setTimeout(() => {
+ this.longPressTimer = null;
+ if (!this.pending || this.active || this.workId !== workId) return;
+ this.beginActiveDrag();
+ }, holdDelay);
+ },
+
+ beginActiveDrag() {
+ if (!this.pending || this.active || !this.sourceEl) return;
+ const liveEl = document.querySelector(`#shelf-content [data-shelf-item="${escapeCssAttr(this.workId)}"]`) || this.sourceEl;
+ if (!liveEl || !liveEl.isConnected) {
+ this.cancelDrag(false);
+ return;
+ }
+
+ const rect = liveEl.getBoundingClientRect();
+ this.active = true;
+ this.pending = false;
+ this.originIds = appData.works.map(w => w.id);
+ this.offsetX = this.lastX - rect.left;
+ this.offsetY = this.lastY - rect.top;
+ this.lastSwapAt = 0;
+
+ vibrate(14);
+ document.body.style.touchAction = 'none';
+
+ const ghost = liveEl.cloneNode(true);
+ ghost.removeAttribute('data-shelf-item');
+ ghost.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+ ghost.classList.remove('shelf-drag-placeholder');
+ ghost.classList.add('shelf-drag-ghost');
+ ghost.style.width = `${rect.width}px`;
+ ghost.style.height = `${rect.height}px`;
+ ghost.style.opacity = '0.96';
+ document.body.appendChild(ghost);
+ this.ghostEl = ghost;
+ this.positionGhost(this.lastX, this.lastY);
+
+ liveEl.classList.add('shelf-drag-placeholder');
+ const cap = document.querySelector(`#shelf-content [data-shelf-caption="${escapeCssAttr(this.workId)}"]`);
+ if (cap) cap.classList.add('opacity-30');
+
+ this.startAutoScroll();
+ },
+
+ positionGhost(clientX, clientY) {
+ if (!this.ghostEl) return;
+ const gx = clientX - this.offsetX;
+ const gy = clientY - this.offsetY;
+ const scale = this.isList ? 1.02 : 1.06;
+ const rot = this.isList ? 0 : -1.5;
+ this.ghostEl.style.transform = `translate3d(${gx.toFixed(1)}px, ${gy.toFixed(1)}px, 0) scale(${scale}) rotate(${rot}deg)`;
+ },
+
+ startAutoScroll() {
+ cancelAnimationFrame(this.autoScrollRaf);
+ const tick = () => {
+ if (!this.active) return;
+ const vh = window.innerHeight || 600;
+ const topZone = 84;
+ const bottomZone = vh - 96;
+ let scrollDelta = 0;
+ if (this.lastY < topZone) {
+ scrollDelta = -Math.ceil(((topZone - this.lastY) / topZone) * 14);
+ } else if (this.lastY > bottomZone) {
+ scrollDelta = Math.ceil(((this.lastY - bottomZone) / Math.max(vh - bottomZone, 1)) * 14);
+ }
+ if (scrollDelta !== 0) {
+ window.scrollBy(0, scrollDelta);
+ this.updateDropTarget(this.lastX, this.lastY);
+ }
+ this.autoScrollRaf = requestAnimationFrame(tick);
+ };
+ this.autoScrollRaf = requestAnimationFrame(tick);
+ },
+
+ findTargetWorkId(clientX, clientY) {
+ const els = Array.from(document.querySelectorAll('#shelf-content [data-shelf-item]'));
+ if (!els.length) return null;
+
+ // 1차: 카드 영역(소폭 여백 포함) 직접 히트 검사
+ for (const el of els) {
+ const id = el.dataset.shelfItem;
+ if (!id) continue;
+ const r = el.getBoundingClientRect();
+ const padX = this.isList ? 12 : 10;
+ const padY = this.isList ? 6 : 12;
+ if (clientX >= r.left - padX && clientX <= r.right + padX && clientY >= r.top - padY && clientY <= r.bottom + padY) {
+ return id;
+ }
+ }
+
+ // 2차: 카드 사이 간격이나 행 우측 빈 공간일 때 같은 행의 가장 가까운 작품 탐색
+ let bestId = null;
+ let bestDist = Infinity;
+ for (const el of els) {
+ const id = el.dataset.shelfItem;
+ if (!id) continue;
+ const r = el.getBoundingClientRect();
+ const cx = (r.left + r.right) / 2;
+ const cy = (r.top + r.bottom) / 2;
+ if (Math.abs(clientY - cy) > Math.max(r.height * 0.65, 48)) continue;
+ const dx = Math.abs(clientX - cx);
+ if (dx <= r.width * 0.9 && dx < bestDist) {
+ bestDist = dx;
+ bestId = id;
+ }
+ }
+ return bestId;
+ },
+
+ updateDropTarget(clientX, clientY) {
+ if (!this.active) return;
+ const now = Date.now();
+ if (now - this.lastSwapAt < 105) return;
+
+ const targetId = this.findTargetWorkId(clientX, clientY);
+ if (!targetId || targetId === this.workId) return;
+
+ const oldRects = this.captureItemRects();
+ if (!this.applyReorderedWorkIds(this.workId, targetId)) return;
+
+ this.lastSwapAt = now;
+ vibrate(6);
+ renderShelfTab();
+ this.animateFlip(oldRects, this.workId);
+ },
+
+ onPointerMove(e) {
+ if (e.pointerId !== this.pointerId) return;
+ this.lastX = e.clientX;
+ this.lastY = e.clientY;
+
+ if (this.pending && !this.active) {
+ const dist = Math.hypot(e.clientX - this.startX, e.clientY - this.startY);
+ if (uiState.shelfReorderMode) {
+ // 순서 변경 모드에서는 5px만 움직여도 대기 없이 즉시 드래그 시작
+ if (dist >= 5) {
+ this.clearTimers();
+ this.beginActiveDrag();
+ }
+ } else if (dist > 10) {
+ // 일반 모드에서 롱프레스 전 10px 이상 이동 시 일반 스크롤로 양보
+ this.cancelDrag(false);
+ }
+ return;
+ }
+
+ if (!this.active) return;
+ this.positionGhost(e.clientX, e.clientY);
+ this.updateDropTarget(e.clientX, e.clientY);
+ },
+
+ async onPointerEnd(e, isCancel) {
+ if (e.pointerId !== this.pointerId) return;
+ if (this.pending && !this.active) {
+ this.cancelDrag(false);
+ return;
+ }
+ if (!this.active) return;
+
+ const originIds = this.originIds ? [...this.originIds] : null;
+ const draggedId = this.workId;
+ this.teardownActiveVisuals();
+ this.suppressClickUntil = Date.now() + 340;
+
+ if (isCancel && originIds) {
+ this.restoreWorkOrderByIds(originIds);
+ renderShelfTab();
+ return;
+ }
+
+ renderShelfTab();
+ if (originIds && draggedId) {
+ const curIds = appData.works.map(w => w.id);
+ const changed = originIds.length === curIds.length && originIds.some((id, i) => id !== curIds[i]);
+ if (changed) {
+ vibrate(10);
+ await this.commitOrderChange(originIds);
+ }
+ }
+ },
+
+ clearTimers() {
+ clearTimeout(this.longPressTimer);
+ this.longPressTimer = null;
+ cancelAnimationFrame(this.autoScrollRaf);
+ this.autoScrollRaf = null;
+ },
+
+ teardownActiveVisuals() {
+ this.clearTimers();
+ if (this.ghostEl && this.ghostEl.parentNode) {
+ this.ghostEl.parentNode.removeChild(this.ghostEl);
+ }
+ this.ghostEl = null;
+ document.body.style.touchAction = '';
+ this.active = false;
+ this.pending = false;
+ this.pointerId = null;
+ this.workId = null;
+ this.sourceEl = null;
+ this.originIds = null;
+ },
+
+ cancelDrag(restoreOrigin = true) {
+ const wasActive = this.active;
+ const originIds = this.originIds ? [...this.originIds] : null;
+ this.teardownActiveVisuals();
+ if (wasActive) {
+ this.suppressClickUntil = Date.now() + 260;
+ if (restoreOrigin && originIds) {
+ this.restoreWorkOrderByIds(originIds);
+ }
+ if (uiState.screen === 'home' && uiState.homeTab === 'shelf') {
+ renderShelfTab();
+ }
+ }
+ }
+ };
+
  function renderShelfTab() {
  const mediaTypes = ['전체', ...getAllMediaTypes()];
  const filterEl = document.getElementById('shelf-media-filters');
@@ -4957,21 +5439,45 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }).join('');
  filterEl.querySelectorAll('[data-filter-media]').forEach(btn => {
  btn.onclick = () => {
+ ShelfReorderManager.cancelDrag(true);
  uiState.filterMedia = btn.dataset.filterMedia;
  renderShelfTab();
  };
  });
+
+ const filtered = appData.works.filter(w =>
+ uiState.filterMedia === '전체' || w.media === uiState.filterMedia
+ );
+
+ if (filtered.length < 2 && uiState.shelfReorderMode) {
+ uiState.shelfReorderMode = false;
+ }
+ const isReorderMode = uiState.shelfReorderMode && filtered.length >= 2;
+
+ const reorderBtn = document.getElementById('shelf-reorder-btn');
+ if (reorderBtn) {
+ reorderBtn.classList.toggle('hidden', filtered.length < 2);
+ reorderBtn.setAttribute('aria-pressed', isReorderMode ? 'true' : 'false');
+ reorderBtn.innerHTML = isReorderMode
+ ? `${ICONS.check(13)}<span>완료</span>`
+ : `${ICONS.arrowUpDown(13)}<span>순서</span>`;
+ reorderBtn.style.background = isReorderMode ? 'var(--accent-solid)' : 'var(--bg-elevated)';
+ reorderBtn.style.color = isReorderMode ? 'var(--accent-solid-fg)' : 'var(--text-primary)';
+ reorderBtn.style.borderColor = isReorderMode ? 'var(--accent-solid)' : 'var(--border-strong)';
+ }
+
+ const reorderBanner = document.getElementById('shelf-reorder-banner');
+ if (reorderBanner) {
+ reorderBanner.classList.toggle('hidden', !isReorderMode);
+ }
 
  const viewToggle = document.getElementById('shelf-view-toggle-btn');
  viewToggle.innerHTML = uiState.shelfView === 'shelf'
  ? `${ICONS.list(14)}<span>리스트</span>`
  : `${ICONS.shelfGrid(14)}<span>선반</span>`;
 
- const filtered = appData.works.filter(w =>
- uiState.filterMedia === '전체' || w.media === uiState.filterMedia
- );
-
  const contentEl = document.getElementById('shelf-content');
+ contentEl.classList.toggle('shelf-reorder-active', isReorderMode);
 
  if (uiState.shelfView === 'list') {
  if (filtered.length === 0) {
@@ -4991,10 +5497,20 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  contentEl.innerHTML = `
  <div class="space-y-2.5">
- ${filtered.map(work => `
- <div data-open-canvas="${work.id}" data-list-card="${work.id}" tabindex="0" role="button" aria-label="${escapeHtml(work.title)} 관계도 열기"
- class="rounded-2xl border p-3 flex items-center gap-3.5 cursor-pointer transition active:scale-[0.99]"
- style="background: var(--bg-elevated); border-color: var(--border-hairline);">
+ ${filtered.map((work, idx) => {
+ const isDragged = ShelfReorderManager.isDragging(work.id);
+ const isFirst = idx === 0;
+ const isLast = idx === filtered.length - 1;
+ return `
+ <div data-open-canvas="${work.id}" data-list-card="${work.id}" data-shelf-item="${work.id}" tabindex="0" role="button"
+ aria-label="${escapeHtml(work.title)}${isReorderMode ? ' 순서 변경 (위아래 화살표 키 또는 드래그)' : ' 관계도 열기 (길게 눌러 순서 변경)'}"
+ class="shelf-item-touch-guard rounded-2xl border p-3 flex items-center gap-3 cursor-pointer transition ${isReorderMode ? '' : 'active:scale-[0.99]'} ${isDragged ? 'shelf-drag-placeholder' : ''}"
+ style="background: var(--bg-elevated); border-color: ${isReorderMode ? 'var(--border-strong)' : 'var(--border-hairline)'};">
+ ${isReorderMode ? `
+ <span class="shrink-0 flex items-center justify-center opacity-55" style="color: var(--text-secondary);" aria-hidden="true">
+ ${ICONS.gripVertical(16)}
+ </span>
+ ` : ''}
  <div class="shrink-0">${renderCoverArtHTML(work, 'thumb')}</div>
  <div class="flex-1 min-w-0">
  <div class="flex items-center gap-1.5 text-[11px] font-semibold flex-wrap" style="color: var(--text-muted);">
@@ -5013,20 +5529,38 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  )}
  </div>
  </div>
+ ${isReorderMode ? `
+ <div class="flex items-center gap-1 shrink-0">
+ <button type="button" data-move-dir="-1" data-move-work="${work.id}" ${isFirst ? 'disabled' : ''}
+ class="w-8 h-8 rounded-full border flex items-center justify-center transition active:scale-90 ${isFirst ? 'opacity-25' : ''}"
+ style="background: var(--bg-subtle); border-color: var(--border-strong); color: var(--text-primary);"
+ aria-label="${escapeHtml(work.title)} 위로 이동" title="위로 이동">
+ ${ICONS.chevronUp(14)}
+ </button>
+ <button type="button" data-move-dir="1" data-move-work="${work.id}" ${isLast ? 'disabled' : ''}
+ class="w-8 h-8 rounded-full border flex items-center justify-center transition active:scale-90 ${isLast ? 'opacity-25' : ''}"
+ style="background: var(--bg-subtle); border-color: var(--border-strong); color: var(--text-primary);"
+ aria-label="${escapeHtml(work.title)} 아래로 이동" title="아래로 이동">
+ ${ICONS.chevronDown(14)}
+ </button>
+ </div>
+ ` : `
  <button type="button" data-edit-work="${work.id}"
  class="w-9 h-9 rounded-full border flex items-center justify-center shrink-0 transition active:scale-90"
  style="background: var(--bg-subtle); border-color: var(--border-strong); color: var(--text-primary);"
  aria-label="${escapeHtml(work.title)} 수정" title="작품 정보 수정">
  ${ICONS.settings(15)}
  </button>
+ `}
  </div>
- `).join('')}
+ `;
+ }).join('')}
  </div>
  `;
  } else {
  // 갤러리 선반 뷰
  const cols = getShelfColumns();
- const items = [...filtered, { id: '__slot__', isSlot: true }];
+ const items = isReorderMode ? [...filtered] : [...filtered, { id: '__slot__', isSlot: true }];
  const rows = [];
  for (let i = 0; i < items.length; i += cols) {
  rows.push(items.slice(i, i + cols));
@@ -5035,6 +5569,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const gridColsClass =
  cols === 5 ? 'grid-cols-5' :
  cols === 4 ? 'grid-cols-4' : 'grid-cols-3';
+
+ const indexById = new Map(filtered.map((w, i) => [w.id, i]));
 
  contentEl.innerHTML = `<div class="space-y-8">${rows.map(row => `
  <div>
@@ -5052,17 +5588,28 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </button>
  `;
  }
+ const isDragged = ShelfReorderManager.isDragging(item.id);
  return `
- <div class="relative">
- <button type="button" data-open-canvas="${item.id}" data-shelf-card="${item.id}" class="w-full block text-left focus:outline-none">
+ <div class="relative shelf-item-touch-guard ${isDragged ? 'shelf-drag-placeholder' : ''}" data-shelf-item="${item.id}">
+ <button type="button" data-open-canvas="${item.id}" data-shelf-card="${item.id}"
+ aria-label="${escapeHtml(item.title)}${isReorderMode ? ' 드래그하거나 방향키로 위치 이동' : ' 관계도 열기 (길게 눌러 위치 이동)'}"
+ class="w-full block text-left focus:outline-none">
  ${renderCoverArtHTML(item, 'shelf')}
  </button>
+ ${isReorderMode ? `
+ <span class="pointer-events-none absolute top-1.5 right-1.5 z-10 w-7 h-7 rounded-full flex items-center justify-center border shadow-md backdrop-blur-md"
+ style="background: var(--accent-solid); border-color: var(--accent-solid); color: var(--accent-solid-fg);"
+ aria-hidden="true">
+ ${ICONS.gripVertical(13)}
+ </span>
+ ` : `
  <button type="button" data-edit-work="${item.id}"
  class="absolute top-1.5 right-1.5 z-10 w-7 h-7 rounded-full flex items-center justify-center border shadow-md backdrop-blur-md transition active:scale-90"
  style="background: color-mix(in srgb, var(--bg-elevated) 92%, transparent); border-color: var(--border-strong); color: var(--text-primary);"
  aria-label="${escapeHtml(item.title)} 정보 수정" title="작품 정보 수정">
  ${ICONS.settings(13)}
  </button>
+ `}
  </div>
  `;
  }).join('')}
@@ -5075,8 +5622,33 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (item.isSlot) {
  return `<div class="text-center text-[11px] font-medium" style="color: var(--text-muted);">서재에 추가</div>`;
  }
+ const isDragged = ShelfReorderManager.isDragging(item.id);
+ const itemIdx = indexById.get(item.id) ?? 0;
+ const isFirst = itemIdx === 0;
+ const isLast = itemIdx === filtered.length - 1;
+ if (isReorderMode) {
  return `
- <button type="button" data-open-canvas="${item.id}" class="text-left min-w-0 focus:outline-none">
+ <div data-shelf-caption="${item.id}" class="min-w-0 ${isDragged ? 'opacity-30' : ''}">
+ <div class="text-[12px] font-bold truncate">${escapeHtml(item.title)}</div>
+ <div class="flex items-center gap-1 mt-1">
+ <button type="button" data-move-dir="-1" data-move-work="${item.id}" ${isFirst ? 'disabled' : ''}
+ class="flex-1 h-7 rounded-lg border flex items-center justify-center transition active:scale-90 ${isFirst ? 'opacity-25' : ''}"
+ style="background: var(--bg-elevated); border-color: var(--border-strong); color: var(--text-primary);"
+ aria-label="${escapeHtml(item.title)} 앞 칸으로 이동" title="앞으로 이동">
+ ${ICONS.arrowLeft(13)}
+ </button>
+ <button type="button" data-move-dir="1" data-move-work="${item.id}" ${isLast ? 'disabled' : ''}
+ class="flex-1 h-7 rounded-lg border flex items-center justify-center transition active:scale-90 ${isLast ? 'opacity-25' : ''}"
+ style="background: var(--bg-elevated); border-color: var(--border-strong); color: var(--text-primary);"
+ aria-label="${escapeHtml(item.title)} 뒤 칸으로 이동" title="뒤로 이동">
+ ${ICONS.chevronRight(13)}
+ </button>
+ </div>
+ </div>
+ `;
+ }
+ return `
+ <button type="button" data-open-canvas="${item.id}" data-shelf-caption="${item.id}" class="text-left min-w-0 focus:outline-none ${isDragged ? 'opacity-30' : ''}">
  <div class="flex items-center gap-1">
  ${item.status === '감상 중' ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>' : ''}
  <span class="text-[12.5px] font-bold truncate">${escapeHtml(item.title)}</span>
@@ -5093,8 +5665,54 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  `).join('')}</div>`;
  }
 
+ // 드래그 재배치(260ms 롱프레스 또는 순서 변경 모드 즉시 드래그) + 키보드 순서 이동 바인딩
+ contentEl.querySelectorAll('[data-shelf-item]').forEach(el => {
+ const workId = el.dataset.shelfItem;
+ el.addEventListener('pointerdown', (e) => ShelfReorderManager.onItemPointerDown(e, workId, el));
+ el.addEventListener('dragstart', (e) => e.preventDefault());
+ el.addEventListener('contextmenu', (e) => {
+ if (uiState.shelfReorderMode || ShelfReorderManager.active || ShelfReorderManager.pending) {
+ e.preventDefault();
+ }
+ });
+ el.addEventListener('keydown', (e) => {
+ if (!isReorderMode) return;
+ const isList = uiState.shelfView === 'list';
+ let delta = 0;
+ if (isList) {
+ if (e.key === 'ArrowUp') delta = -1;
+ else if (e.key === 'ArrowDown') delta = 1;
+ } else {
+ const cols = getShelfColumns();
+ if (e.key === 'ArrowLeft') delta = -1;
+ else if (e.key === 'ArrowRight') delta = 1;
+ else if (e.key === 'ArrowUp') delta = -cols;
+ else if (e.key === 'ArrowDown') delta = cols;
+ }
+ if (delta !== 0) {
+ e.preventDefault();
+ e.stopPropagation();
+ const focusSel = isList
+ ? `#shelf-content [data-list-card="${escapeCssAttr(workId)}"]`
+ : `#shelf-content [data-shelf-card="${escapeCssAttr(workId)}"]`;
+ ShelfReorderManager.moveWorkByStep(workId, delta, { refocusSelector: focusSel });
+ }
+ });
+ });
+
+ contentEl.querySelectorAll('[data-move-dir]').forEach(btn => {
+ btn.onclick = (e) => {
+ e.stopPropagation();
+ const wid = btn.dataset.moveWork;
+ const dir = Number(btn.dataset.moveDir);
+ const sel = `#shelf-content [data-move-work="${escapeCssAttr(wid)}"][data-move-dir="${dir}"]`;
+ ShelfReorderManager.moveWorkByStep(wid, dir, { refocusSelector: sel });
+ };
+ });
+
  contentEl.querySelectorAll('[data-open-canvas]').forEach(el => {
  el.onclick = () => {
+ if (isReorderMode || ShelfReorderManager.shouldSuppressClick()) return;
  const workId = el.dataset.openCanvas;
  const shelfTarget = contentEl.querySelector(`[data-shelf-card="${escapeCssAttr(workId)}"]`);
  const listTarget = el.closest('[data-list-card]');
@@ -5105,7 +5723,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  });
  contentEl.querySelectorAll('[data-list-card]').forEach(el => {
  el.addEventListener('keydown', (e) => {
- if (e.target !== el) return;
+ if (e.target !== el || isReorderMode) return;
  if (e.key === 'Enter' || e.key === ' ') {
  e.preventDefault();
  el.click();
@@ -9383,6 +10001,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  ? buildClipInsetFromEl(sourceEl, sourceRadius)
  : null;
 
+ ShelfReorderManager.cancelDrag(true);
+ uiState.shelfReorderMode = false;
  resetCanvasGestures();
  uiState.screen = 'canvas';
  uiState.activeWorkId = workId;
@@ -11026,7 +11646,12 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  document.getElementById('close-memo-btn').innerHTML = ICONS.x(15);
 
  // 홈 탭 및 하단 바
- const switchTab = (tab) => { uiState.homeTab = tab; renderHome(); };
+ const switchTab = (tab) => {
+ ShelfReorderManager.cancelDrag(true);
+ if (tab !== 'shelf') uiState.shelfReorderMode = false;
+ uiState.homeTab = tab;
+ renderHome();
+ };
  document.getElementById('tab-now-btn').onclick = () => switchTab('now');
  document.getElementById('tab-shelf-btn').onclick = () => switchTab('shelf');
  document.getElementById('nav-home-btn').onclick = () => switchTab('now');
@@ -11042,8 +11667,24 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  document.getElementById('carousel-prev-btn').onclick = () => carousel.scrollBy({ left: -340, behavior: 'smooth' });
  document.getElementById('carousel-next-btn').onclick = () => carousel.scrollBy({ left: 340, behavior: 'smooth' });
 
+ // 내 서재 순서 변경 모드 토글 & 완료
+ const toggleShelfReorderMode = (forceVal = null) => {
+ ShelfReorderManager.cancelDrag(true);
+ const next = forceVal !== null ? Boolean(forceVal) : !uiState.shelfReorderMode;
+ if (next && isCorruptedLocked()) {
+ showToast('손상 보호 잠금 중에는 서재 순서를 변경할 수 없습니다', null, { isError: true });
+ return;
+ }
+ uiState.shelfReorderMode = next;
+ vibrate(8);
+ renderShelfTab();
+ };
+ document.getElementById('shelf-reorder-btn').onclick = () => toggleShelfReorderMode();
+ document.getElementById('shelf-reorder-done-btn').onclick = () => toggleShelfReorderMode(false);
+
  // 내 서재 선반/리스트 토글
  document.getElementById('shelf-view-toggle-btn').onclick = () => {
+ ShelfReorderManager.cancelDrag(true);
  uiState.shelfView = uiState.shelfView === 'shelf' ? 'list' : 'shelf';
  renderShelfTab();
  };
@@ -11333,6 +11974,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  // 반응형 리사이즈 및 회전 시 전환 안전 정리 + 서재 선반 열 수 재조정 (LL-45)
  let resizeTimer = null;
  const onViewportResizeOrRotate = () => {
+ if (ShelfReorderManager.active || ShelfReorderManager.pending) ShelfReorderManager.cancelDrag(true);
  if (uiState.isTransitioning) cancelActiveTransition(true);
  clearTimeout(resizeTimer);
  resizeTimer = setTimeout(() => {
@@ -11447,7 +12089,21 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  renderCanvas();
  return;
  }
- // 7순위: 인물 선택 / 세력 필터 해제
+ // 7순위: 인물 선택 / 세력 필터 해제 또는 서재 드래그·순서 모드 종료
+ if (uiState.screen === 'home' && uiState.homeTab === 'shelf') {
+ if (ShelfReorderManager.active) {
+ e.preventDefault();
+ ShelfReorderManager.cancelDrag(true);
+ showToast('순서 변경을 취소했습니다');
+ return;
+ }
+ if (uiState.shelfReorderMode) {
+ e.preventDefault();
+ uiState.shelfReorderMode = false;
+ renderShelfTab();
+ return;
+ }
+ }
  if (uiState.screen === 'canvas' && (uiState.selectedNodeId || uiState.filterFactionHex)) {
  e.preventDefault();
  uiState.selectedNodeId = null;
