@@ -1,10 +1,11 @@
-/* LoreLink Optional Offline App-Shell Service Worker (LL-39 + Fix 5)
+/* LoreLink Optional Offline App-Shell Service Worker (LL-39 + Fix 5 + Online Cache Sync)
  * - 버전별 앱 셸 캐시만 관리하며 사용자 데이터(IndexedDB / localStorage)는 절대 삭제하지 않습니다.
  * - 필수 앱 셸 캐시 실패 시 설치를 실패시켜 불완전한 오프라인 상태를 방지합니다.
- * - HTML 탐색은 Network-First(정상 앱 HTML만 캐시 + 오류/오프라인 시 유효 캐시 폴백 + 캐시 부재 시 명시적 오프라인 응답).
+ * - HTML 탐색은 Network-First(정상 앱 HTML 캐시 쓰기 완료까지 대기 + 오류/오프라인 시 유효 캐시 폴백 + 캐시 부재 시 명시적 오프라인 응답).
+ * - 동일 오리진 정적 자산은 Cache-First + 백그라운드 갱신(단일 fetch + waitUntil로 캐시 쓰기 완료까지 추적).
  */
 const CACHE_PREFIX = 'lorelink-shell-';
-const CACHE_NAME = 'lorelink-shell-v8';
+const CACHE_NAME = 'lorelink-shell-v9';
 const REQUIRED_SHELL_ASSETS = ['./', './index.html'];
 const OPTIONAL_ASSETS = ['./manifest.json'];
 
@@ -134,17 +135,25 @@ self.addEventListener('fetch', (event) => {
   // 외부 오리진(표지 검색 API, 원격 이미지, 외부 폰트 CDN 등)은 캐시 간섭 없이 통과
   if (url.origin !== self.location.origin) return;
 
-  // HTML 페이지 탐색: Network-First (유효 앱 HTML만 캐시, 서버 오류/오프라인 시 유효 캐시 폴백, 캐시 부재 시 명시적 오프라인 응답)
+  // HTML 페이지 탐색: Network-First (유효 앱 HTML 캐시 쓰기 완료까지 대기, 서버 오류/오프라인 시 유효 캐시 폴백)
   if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')) {
     event.respondWith((async () => {
       try {
         const res = await fetch(req);
         if (await isValidAppHtmlResponse(res)) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put('./index.html', copy.clone()).catch(() => {});
-            if (url.pathname.endsWith('/')) cache.put('./', copy).catch(() => {});
-          }).catch(() => {});
+          const cacheKeys = url.pathname.endsWith('/') ? ['./index.html', './'] : ['./index.html'];
+          try {
+            const cache = await caches.open(CACHE_NAME);
+            for (const key of cacheKeys) {
+              try {
+                await cache.put(key, res.clone());
+              } catch (putErr) {
+                console.error(`[LoreLink SW] HTML cache.put failed for "${key}":`, putErr);
+              }
+            }
+          } catch (openErr) {
+            console.error(`[LoreLink SW] HTML caches.open failed for "${cacheKeys.join(', ')}":`, openErr);
+          }
           return res;
         }
         // 서버가 4xx/5xx 또는 오류 페이지를 반환한 경우 캐시하지 않고 유효 캐시로 폴백
@@ -160,24 +169,48 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 기타 동일 오리진 정적 자산(manifest.json 등): Cache-First + 백그라운드 갱신 (오류 응답 미캐시)
-  event.respondWith((async () => {
-    const cached = await caches.match(req);
-    const netPromise = fetch(req)
-      .then((res) => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+  // 기타 동일 오리진 정적 자산(manifest.json 등): Cache-First + 백그라운드 갱신 (단일 fetch + waitUntil 추적)
+  const assetCacheKey = req.url;
+  const networkFetchPromise = fetch(req)
+    .then((res) => {
+      if (!res) return { response: null, cacheCopy: null };
+      if (res.ok && res.type !== 'error' && res.type !== 'opaque') {
+        // 응답 본문을 브라우저에 전달하기 전에 캐시용 복제본을 먼저 확보
+        let cacheCopy = null;
+        try {
+          cacheCopy = res.clone();
+        } catch (cloneErr) {
+          console.error(`[LoreLink SW] Static asset res.clone failed for "${assetCacheKey}":`, cloneErr);
         }
-        return res;
-      })
-      .catch(() => null);
+        return { response: res, cacheCopy };
+      }
+      return { response: res, cacheCopy: null };
+    })
+    .catch(() => ({ response: null, cacheCopy: null }));
 
-    if (cached) {
-      netPromise.catch(() => {});
-      return cached;
+  const networkResponsePromise = networkFetchPromise.then(({ response }) => response);
+
+  const cacheUpdatePromise = networkFetchPromise.then(async ({ cacheCopy }) => {
+    if (!cacheCopy) return;
+    try {
+      const cache = await caches.open(CACHE_NAME);
+      await cache.put(req, cacheCopy);
+    } catch (err) {
+      console.error(`[LoreLink SW] Static asset cache write failed for "${assetCacheKey}":`, err);
     }
-    const netRes = await netPromise;
+  });
+
+  // fetch 핸들러의 동기 실행 구간에서 캐시 쓰기 완료까지 워커 수명 연결
+  event.waitUntil(cacheUpdatePromise);
+
+  event.respondWith((async () => {
+    let cached = null;
+    try {
+      cached = await caches.match(req);
+    } catch (_) {}
+    if (cached) return cached;
+
+    const netRes = await networkResponsePromise;
     if (netRes) return netRes;
     return new Response('', { status: 503, statusText: 'Service Unavailable (Offline)' });
   })());
