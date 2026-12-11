@@ -7,7 +7,10 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
  <meta name="apple-mobile-web-app-title" content="LoreLink" />
+ <meta name="lorelink-release" content="r11-20261211" />
  <title>LoreLink — 나만의 서재 & 인물관계도</title>
+ <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+ <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
  <style id="lorelink-tw-static">
 /* LoreLink Static Tailwind v3 Utility Bundle (LL-38: Zero External CDN Dependency) */
@@ -3252,7 +3255,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  expectedRevision = null,
  preRestoreSnapshot = null,
  allowWithoutSnapshot = false,
- silent = false
+ silent = false,
+ skipSeqIncrement = false
  } = options;
 
  clearTimeout(this.debounceTimer);
@@ -3275,7 +3279,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  return Promise.resolve(lockedRes);
  }
 
- this.mutationSeq += 1;
+ if (!skipSeqIncrement) this.mutationSeq += 1;
  if (forceFull || !workId) this.pendingFull = true;
  else this.pendingWorkIds.add(workId);
  storageState.dirty = true;
@@ -3403,7 +3407,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  forceFull: this.pendingFull || !singleId,
  silent: Boolean(options.silent),
  forceOverwriteConflict: Boolean(options.forceOverwriteConflict),
- forceOverwriteCorrupted: Boolean(options.forceOverwriteCorrupted)
+ forceOverwriteCorrupted: Boolean(options.forceOverwriteCorrupted),
+ skipSeqIncrement: true
  });
  }
  return await this.queueTail;
@@ -12361,8 +12366,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  17. 오프라인 실행 · 선택형 PWA 서비스 워커 · 오리진 안내 (LL-39, LL-44)
  ========================================================================= */
  const AppOfflineManager = {
- APP_VERSION: 'v8',
+ APP_VERSION: 'r11-20261211',
+ RELEASE_ID: 'r11-20261211',
+ MANIFEST_PATH: './manifest.r11-20261211.json',
  SHELL_CACHE_PREFIX: 'lorelink-shell-',
+ SHELL_CACHE_NAME: 'lorelink-shell-r11-20261211',
  online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
  swStatus: 'single-file', // 'single-file' | 'registering' | 'active' | 'update-ready' | 'not-ready' | 'unsupported'
  swRegistration: null,
@@ -12415,16 +12423,17 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  },
 
  async hasValidShellCache() {
- if (typeof caches === 'undefined' || typeof caches.keys !== 'function') return false;
+ if (typeof caches === 'undefined' || typeof caches.open !== 'function') return false;
  try {
+ if (typeof caches.has === 'function') {
+ if (!(await caches.has(this.SHELL_CACHE_NAME))) return false;
+ } else if (typeof caches.keys === 'function') {
  const keys = await caches.keys();
- const shellKeys = keys.filter(k => k.startsWith(this.SHELL_CACHE_PREFIX));
- for (const key of shellKeys) {
- const cache = await caches.open(key);
- const hit = (await cache.match('./index.html')) || (await cache.match('./'));
- if (hit && hit.ok) return true;
+ if (!keys.includes(this.SHELL_CACHE_NAME)) return false;
  }
- return false;
+ const cache = await caches.open(this.SHELL_CACHE_NAME);
+ const hit = await cache.match('./index.html');
+ return Boolean(hit && hit.ok);
  } catch (_) {
  return false;
  }
@@ -12446,7 +12455,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const isControlled = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
  if (isActivated && isControlled) {
  const cachedOk = await this.hasValidShellCache();
+ if (reg.waiting || this.externalControllerChanged) {
+ this.swStatus = 'update-ready';
+ } else {
  this.swStatus = cachedOk ? 'active' : 'not-ready';
+ }
  } else if (reg.installing) {
  this.swStatus = 'registering';
  } else {
@@ -12497,7 +12510,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (!document.querySelector('link[rel="manifest"]')) {
  const ml = document.createElement('link');
  ml.rel = 'manifest';
- ml.href = './manifest.json';
+ ml.href = this.MANIFEST_PATH;
  document.head.appendChild(ml);
  }
  } catch (_) {}
@@ -12644,13 +12657,23 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  waiting.removeEventListener('statechange', onWaitingStateChange);
  };
 
- const finishFail = (reason, msg) => {
+ const finishFail = (reason, msg, opts = {}) => {
+ const { openModalFn = null, activated = false } = opts;
  if (settled) return;
  settled = true;
  cleanup();
+ if (activated) {
+ this.externalControllerChanged = true;
+ this.swStatus = 'update-ready';
+ }
  this.updating = false;
+ if (activated) {
+ this.refreshSettingsRuntimeUI();
+ } else {
  this.syncRegistrationStatus(reg);
- showToast(msg, null, { isError: true });
+ }
+ if (msg) showToast(msg, null, { isError: true });
+ if (typeof openModalFn === 'function') openModalFn();
  resolve({ ok: false, reason });
  };
 
@@ -12658,6 +12681,41 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const nextCtrl = swContainer?.controller || null;
  if (!nextCtrl || nextCtrl === prevController) return;
  if (settled) return;
+
+ // 활성화 완료 시점 동기 재검사 (검사 통과 ~ reloadOnce() 사이 비동기 대기 없음)
+ if (isCorruptedLocked()) {
+ finishFail(
+ 'corrupted_lock',
+ '손상 보호 잠금 상태가 감지되어 새로고침을 중단했습니다. 원본 보관 또는 복구를 먼저 진행해 주세요.',
+ { openModalFn: openCorruptedDataModal, activated: true }
+ );
+ return;
+ }
+ if (storageState.status === 'conflict') {
+ finishFail(
+ 'conflict',
+ '다른 탭 충돌이 감지되어 새로고침을 중단했습니다. 충돌을 해결한 뒤 다시 새로고침해 주세요.',
+ { openModalFn: openTabConflictModal, activated: true }
+ );
+ return;
+ }
+ if (storageState.status === 'error' || storageState.status === 'access_denied') {
+ finishFail(
+ 'save_failed',
+ storageState.lastError?.message || '저장 오류가 감지되어 새로고침을 중단했습니다. 백업 또는 재시도 후 다시 새로고침해 주세요.',
+ { openModalFn: openSaveFailureModal, activated: true }
+ );
+ return;
+ }
+ if (storageState.dirty || AutosaveScheduler.hasPending() || AutosaveScheduler.mutationSeq !== seqBefore) {
+ finishFail(
+ 'edited_during_activation',
+ '업데이트 적용 중 추가 편집이 감지되어 화면을 유지했습니다. 저장을 확인한 뒤 다시 새로고침해 주세요.',
+ { activated: true }
+ );
+ return;
+ }
+
  settled = true;
  cleanup();
  this.reloadOnce();
