@@ -7,7 +7,7 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
  <meta name="apple-mobile-web-app-title" content="LoreLink" />
- <meta name="lorelink-release" content="r11-20261211" />
+ <meta name="lorelink-release" content="r12-20261213" />
  <title>LoreLink — 나만의 서재 & 인물관계도</title>
  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
@@ -1735,7 +1735,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  * - 무효 시 이유 목록(errors) 반환 (기존 데이터 불변)
  */
  function validateBackupPayload(rawObj, options = {}) {
- const { allowLegacy = true, allowIdbRefs = false } = options;
+ const { allowLegacy = true, allowIdbRefs = false, strictTrash = false } = options;
  const errors = [];
  const warnings = [];
 
@@ -2027,20 +2027,47 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  ? [...new Set(cloned.customMediaTypes.filter(m => typeof m === 'string' && m.trim()).map(m => m.trim()))]
  : [];
 
- // LL-28: 선택적 휴지통 작품(trashedWorks) 검증·정화 (구버전 v4 백업에 없어도 호환)
+ // LL-28 + LL-3: 휴지통 작품(trashedWorks) 항목 단위 검증·정화 (정상 항목 보존 + 오류/ID 충돌 명시)
  const cleanTrashedWorks = [];
- if (Array.isArray(cloned.trashedWorks) && cloned.trashedWorks.length) {
- const trashCheck = validateBackupPayload({ version: 4, works: cloned.trashedWorks }, { allowLegacy: true, allowIdbRefs });
- if (trashCheck.valid) {
+ const trashIssues = [];
+ if (cloned.trashedWorks !== undefined && cloned.trashedWorks !== null && !Array.isArray(cloned.trashedWorks)) {
+ const reason = '휴지통(trashedWorks) 데이터 형식이 배열이 아닙니다.';
+ trashIssues.push({ index: -1, id: '', title: '', kind: 'invalid_container', reason });
+ warnings.push(reason);
+ } else if (Array.isArray(cloned.trashedWorks) && cloned.trashedWorks.length) {
  const activeIds = new Set(cleanWorks.map(w => w.id));
- trashCheck.normalized.works.forEach((tw, idx) => {
- if (activeIds.has(tw.id)) return;
- const rawDelAt = cloned.trashedWorks[idx]?.deletedAt;
- tw.deletedAt = (typeof rawDelAt === 'number' && Number.isFinite(rawDelAt)) ? rawDelAt : Date.now();
- cleanTrashedWorks.push(tw);
- });
- } else {
- warnings.push('백업의 휴지통 항목 일부에 오류가 있어 휴지통을 비우고 정상 작품만 복구합니다.');
+ const trashIdSet = new Set();
+ for (let ti = 0; ti < cloned.trashedWorks.length; ti++) {
+ const rawTw = cloned.trashedWorks[ti];
+ const itemCheck = validateBackupPayload(
+ { version: 4, works: [rawTw] },
+ { allowLegacy: true, allowIdbRefs, strictTrash: false }
+ );
+ if (!itemCheck.valid || !itemCheck.normalized?.works?.length) {
+ const rawId = isPlainObject(rawTw) && typeof rawTw.id === 'string' ? rawTw.id : '';
+ const rawTitle = isPlainObject(rawTw) && typeof rawTw.title === 'string' ? rawTw.title.trim() : '';
+ const reason = itemCheck.errors[0] || `휴지통 ${ti + 1}번째 항목이 올바르지 않습니다.`;
+ trashIssues.push({ index: ti, id: rawId, title: rawTitle, kind: 'invalid', reason });
+ warnings.push(`휴지통 ${ti + 1}번째 항목 제외: ${reason}`);
+ continue;
+ }
+ const cleanTw = itemCheck.normalized.works[0];
+ if (trashIdSet.has(cleanTw.id)) {
+ const reason = `휴지통에 중복된 작품 ID('${cleanTw.id}')가 있습니다.`;
+ trashIssues.push({ index: ti, id: cleanTw.id, title: cleanTw.title, kind: 'duplicate_trash_id', reason });
+ warnings.push(`휴지통 '${cleanTw.title}' 제외: ${reason}`);
+ continue;
+ }
+ if (activeIds.has(cleanTw.id)) {
+ const reason = `활성 작품과 동일한 ID('${cleanTw.id}')로 충돌합니다.`;
+ trashIssues.push({ index: ti, id: cleanTw.id, title: cleanTw.title, kind: 'active_id_conflict', reason });
+ warnings.push(`휴지통 '${cleanTw.title}' 제외: ${reason}`);
+ continue;
+ }
+ const rawDelAt = rawTw?.deletedAt;
+ cleanTw.deletedAt = (typeof rawDelAt === 'number' && Number.isFinite(rawDelAt)) ? rawDelAt : Date.now();
+ trashIdSet.add(cleanTw.id);
+ cleanTrashedWorks.push(cleanTw);
  }
  }
 
@@ -2059,17 +2086,35 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  };
 
  const normalized = normalizeAppData(candidate);
+ const summary = {
+ workCount: normalized.works.length,
+ nodeCount: totalNodes,
+ edgeCount: totalEdges,
+ logCount: totalLogs,
+ trashedCount: normalized.trashedWorks.length,
+ droppedTrashCount: trashIssues.length
+ };
+
+ if (strictTrash && trashIssues.length > 0) {
+ return {
+ valid: false,
+ errors: trashIssues.map(it => it.reason),
+ warnings,
+ trashIssues,
+ hasTrashIssues: true,
+ partialNormalized: normalized,
+ summary
+ };
+ }
+
  return {
  valid: true,
  errors: [],
  warnings,
+ trashIssues,
+ hasTrashIssues: trashIssues.length > 0,
  normalized,
- summary: {
- workCount: normalized.works.length,
- nodeCount: totalNodes,
- edgeCount: totalEdges,
- logCount: totalLogs
- }
+ summary
  };
  }
 
@@ -2132,8 +2177,12 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  ========================================================================= */
  const storageState = {
  backend: 'localStorage', // 'indexeddb' | 'localStorage'
- status: 'ready', // 'ready' | 'dirty' | 'saving' | 'error' | 'corrupted' | 'access_denied' | 'conflict'
+ status: 'ready', // 'ready' | 'dirty' | 'saving' | 'error' | 'corrupted' | 'access_denied' | 'conflict' | 'idb_unavailable'
  corruptedLock: false, // 저장 진행 상태(saving/dirty/error)와 독립된 영구 손상 보호 잠금
+ corruptedPartialRecovery: null, // 휴지통 일부 오류 등 정상 작품+정상 휴지통만 복구할 수 있는 검증 결과 (LL-3)
+ idbFallbackLock: false, // IndexedDB 일시 장애 시 오래된 localStorage 사본에 자동 저장되는 것을 차단 (LL-6)
+ idbFallbackReason: '',
+ idbFallbackHadHistory: false,
  dirty: false,
  revision: 0,
  lastSavedAt: null,
@@ -2149,12 +2198,13 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  isFreshInstall: false
  };
 
- function setCorruptedLock(raw, reason) {
+ function setCorruptedLock(raw, reason, partialRecovery = null) {
  storageState.corruptedLock = true;
  storageState.status = 'corrupted';
  storageState.dirty = true;
  if (raw !== undefined && raw !== null) storageState.corruptedRaw = raw;
  if (reason) storageState.corruptedReason = reason;
+ storageState.corruptedPartialRecovery = partialRecovery || null;
  storageState.lastError = {
  code: 'CORRUPTED',
  message: storageState.corruptedReason || '저장 데이터 구조가 손상되었습니다.'
@@ -2165,10 +2215,39 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  storageState.corruptedLock = false;
  storageState.corruptedRaw = null;
  storageState.corruptedReason = '';
+ storageState.corruptedPartialRecovery = null;
  }
 
  function isCorruptedLocked() {
  return Boolean(storageState.corruptedLock || storageState.status === 'corrupted');
+ }
+
+ function setIdbFallbackLock(reason, hadHistory = false) {
+ storageState.idbFallbackLock = true;
+ storageState.idbFallbackReason = reason || 'IndexedDB를 일시적으로 열 수 없어 자동 저장을 보호 중지했습니다.';
+ storageState.idbFallbackHadHistory = Boolean(hadHistory);
+ if (!storageState.corruptedLock) {
+ storageState.status = 'idb_unavailable';
+ storageState.dirty = false;
+ storageState.lastError = {
+ code: 'IDB_UNAVAILABLE',
+ message: storageState.idbFallbackReason
+ };
+ }
+ }
+
+ function clearIdbFallbackLock() {
+ storageState.idbFallbackLock = false;
+ storageState.idbFallbackReason = '';
+ storageState.idbFallbackHadHistory = false;
+ }
+
+ function isIdbFallbackLocked() {
+ return Boolean(storageState.idbFallbackLock || storageState.status === 'idb_unavailable');
+ }
+
+ function isStorageWriteLocked() {
+ return isCorruptedLocked() || isIdbFallbackLocked();
  }
 
  // 콘텐츠 해시 기반 이미지 Blob 중복 공유 & Object URL 수명 관리자 (LL-06)
@@ -2325,10 +2404,35 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  KEY: 'lorelink_v2_data',
  SNAPSHOT_KEY: 'lorelink_v2_pre_restore_snapshot',
  SYNC_PING_KEY: 'lorelink_v2_sync_ping',
+ IDB_MARKER_KEY: 'lorelink_v2_idb_active',
  SYNC_CHANNEL: 'lorelink_v2_sync',
  DB_NAME: 'LoreLinkDB',
  DB_VERSION: 1,
  db: null,
+
+ markIdbActive(rev = storageState.revision) {
+ try {
+ localStorage.setItem(this.IDB_MARKER_KEY, JSON.stringify({
+ status: 'active',
+ rev: Number(rev) || 0,
+ updatedAt: Date.now()
+ }));
+ } catch (_) {}
+ },
+
+ hasIdbHistoryMarker() {
+ try {
+ if (localStorage.getItem(this.IDB_MARKER_KEY)) return true;
+ } catch (_) {}
+ try {
+ const pingRaw = localStorage.getItem(this.SYNC_PING_KEY);
+ if (pingRaw) {
+ const ping = JSON.parse(pingRaw);
+ if (ping && ping.backend === 'indexeddb') return true;
+ }
+ } catch (_) {}
+ return false;
+ },
 
  readDiskRaw() {
  try {
@@ -2496,9 +2600,53 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  return normalizeAppData(assembled);
  },
 
- loadFromLocalStorageSync() {
+ makeEmptySafeData() {
+ return {
+ version: 4, theme: 'auto', tutorialSeen: true, lastActiveWorkId: null,
+ customMediaTypes: [], customColors: [], activeGenre: 'epic',
+ customLabels: JSON.parse(JSON.stringify(DEFAULT_GENRE_LABELS)), works: [], trashedWorks: []
+ };
+ },
+
+ hydrateValidatedIDBState(idbSnapshot) {
+ const { settings, migration, trashRec, worksArr, blobsArr } = idbSnapshot;
+ const loaded = this.assembleAppDataFromIDB(settings, worksArr, trashRec);
+ const check = validateBackupPayload(loaded, { allowLegacy: true, allowIdbRefs: true, strictTrash: true });
+ if (!check.valid) {
+ if (check.partialNormalized) {
+ ImageStore.hydrateRecords(blobsArr, check.partialNormalized);
+ }
+ setCorruptedLock(
+ JSON.stringify(loaded),
+ check.errors[0] || 'IndexedDB 저장 데이터 구조가 손상되었습니다.',
+ check.partialNormalized ? {
+ partialNormalized: check.partialNormalized,
+ trashIssues: check.trashIssues || [],
+ summary: check.summary
+ } : null
+ );
+ return this.makeEmptySafeData();
+ }
+ ImageStore.hydrateRecords(blobsArr, check.normalized);
+ storageState.revision = typeof settings?._rev === 'number' ? Math.max(0, Math.floor(settings._rev)) : 0;
+ clearCorruptedLock();
+ clearIdbFallbackLock();
+ storageState.status = 'ready';
+ storageState.dirty = false;
+ storageState.lastError = null;
+ storageState.migrationInfo = migration || null;
+ this.markIdbActive(storageState.revision);
+ return check.normalized;
+ },
+
+ loadFromLocalStorageSync(options = {}) {
+ const { readOnlyFallback = false, idbErrorReason = '', hadIdbHistory = false } = options;
  const disk = this.readDiskRaw();
  if (!disk.ok) {
+ if (readOnlyFallback) {
+ setIdbFallbackLock(idbErrorReason || 'IndexedDB를 열지 못했고 localStorage 접근도 차단되었습니다.', hadIdbHistory);
+ return this.makeEmptySafeData();
+ }
  storageState.status = 'access_denied';
  storageState.dirty = true;
  storageState.lastError = {
@@ -2509,6 +2657,15 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  const raw = disk.raw;
  if (raw === null) {
+ if (readOnlyFallback) {
+ setIdbFallbackLock(
+ idbErrorReason || (hadIdbHistory
+ ? 'IndexedDB에 일시 장애가 발생해 최신 기록을 불러오지 못했습니다. 자동 저장을 중지했습니다.'
+ : 'IndexedDB를 열지 못해 저장소 상태를 확인할 수 없습니다. 자동 저장을 중지했습니다.'),
+ hadIdbHistory
+ );
+ return this.makeEmptySafeData();
+ }
  storageState.status = 'ready';
  storageState.dirty = false;
  storageState.revision = 0;
@@ -2520,101 +2677,141 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  parsed = JSON.parse(raw);
  } catch (parseErr) {
  setCorruptedLock(raw, '저장된 JSON 구문이 손상되어 해석할 수 없습니다.');
- return {
- version: 4, theme: 'auto', tutorialSeen: true, lastActiveWorkId: null,
- customMediaTypes: [], customColors: [], activeGenre: 'epic',
- customLabels: JSON.parse(JSON.stringify(DEFAULT_GENRE_LABELS)), works: []
- };
+ return this.makeEmptySafeData();
  }
- const check = validateBackupPayload(parsed, { allowLegacy: true, allowIdbRefs: false });
+ const check = validateBackupPayload(parsed, { allowLegacy: true, allowIdbRefs: false, strictTrash: true });
  if (!check.valid) {
- setCorruptedLock(raw, check.errors[0] || '저장 데이터 구조가 손상되었습니다.');
- return {
- version: 4, theme: 'auto', tutorialSeen: true, lastActiveWorkId: null,
- customMediaTypes: [], customColors: [], activeGenre: 'epic',
- customLabels: JSON.parse(JSON.stringify(DEFAULT_GENRE_LABELS)), works: []
- };
+ setCorruptedLock(
+ raw,
+ check.errors[0] || '저장 데이터 구조가 손상되었습니다.',
+ check.partialNormalized ? {
+ partialNormalized: check.partialNormalized,
+ trashIssues: check.trashIssues || [],
+ summary: check.summary
+ } : null
+ );
+ return this.makeEmptySafeData();
  }
  storageState.revision = (typeof parsed._rev === 'number' && Number.isFinite(parsed._rev)) ? Math.max(0, Math.floor(parsed._rev)) : 0;
+ if (readOnlyFallback) {
+ clearCorruptedLock();
+ setIdbFallbackLock(
+ idbErrorReason || (hadIdbHistory
+ ? '이전 완료 후 IndexedDB를 열지 못해 예전 localStorage 사본을 읽기 전용으로 열었습니다.'
+ : 'IndexedDB를 열지 못해 현재 사본이 최신인지 확인할 수 없습니다. 기록 분리를 막기 위해 자동 저장을 중지했습니다.'),
+ hadIdbHistory
+ );
+ return check.normalized;
+ }
+ clearCorruptedLock();
+ clearIdbFallbackLock();
  storageState.status = 'ready';
  storageState.dirty = false;
  storageState.lastError = null;
  return check.normalized;
  },
 
- // 부팅 시 IndexedDB 초기화 + localStorage(lorelink_v2_data) 안전 원자적 마이그레이션 및 검증 (LL-06)
+ enterProtectedIdbFallback(err, stage = 'open') {
+ const hadHistory = this.hasIdbHistoryMarker();
+ const isSecurityErr = Boolean(err && (err.name === 'SecurityError' || err.name === 'InvalidStateError'));
+ const isUnsupported = Boolean(typeof indexedDB === 'undefined' || err?.message === 'IDB_UNSUPPORTED');
+
+ // 실제 localStorage 전용 환경(IDB 미지원) 또는 file:// 최초 보안 차단(이전 이력 없음)만 정상 localStorage 쓰기 허용 (LL-6)
+ if (isUnsupported || (stage === 'open' && AppOfflineManager.isFileProtocol() && isSecurityErr && !hadHistory)) {
+ storageState.backend = 'localStorage';
+ clearIdbFallbackLock();
+ return this.loadFromLocalStorageSync({ readOnlyFallback: false });
+ }
+
+ // 이전 완료 이력이 있거나 어느 사본이 최신인지 단정할 수 없는 IndexedDB 오류는 읽기 전용 보호 모드로 진입
+ storageState.backend = 'localStorage';
+ const reason = hadHistory
+ ? '이전에 IndexedDB로 이전된 이력이 있으나 현재 IndexedDB를 열지 못했습니다. 표시된 localStorage 사본은 예전 기록일 수 있어 자동 저장을 중지했습니다.'
+ : stage === 'open'
+ ? 'IndexedDB 열기에 실패해 최신 저장본 여부를 확인할 수 없습니다. 기록이 나뉘지 않도록 자동 저장을 중지했습니다.'
+ : 'IndexedDB 읽기 또는 이전 중 오류가 발생했습니다. 기록이 나뉘지 않도록 자동 저장을 중지했습니다.';
+ return this.loadFromLocalStorageSync({
+ readOnlyFallback: true,
+ idbErrorReason: reason,
+ hadIdbHistory: hadHistory
+ });
+ },
+
+ // 부팅 시 IndexedDB 초기화 + localStorage(lorelink_v2_data) 안전 원자적 마이그레이션 및 검증 (LL-06, LL-3, LL-5, LL-6)
  async initAndLoad() {
+ clearIdbFallbackLock();
  try {
  await this.openIDB();
  storageState.backend = 'indexeddb';
  } catch (idbErr) {
- console.warn('IndexedDB unavailable, falling back to localStorage:', idbErr);
- storageState.backend = 'localStorage';
- return this.loadFromLocalStorageSync();
+ console.warn('IndexedDB unavailable:', idbErr);
+ return this.enterProtectedIdbFallback(idbErr, 'open');
  }
 
  try {
- const { settings, migration, trashRec, worksArr, blobsArr } = await this.readAllFromIDB();
+ const initialSnap = await this.readAllFromIDB();
+ const { settings, migration, worksArr } = initialSnap;
 
  // 1) 이미 IDB에 데이터가 존재하거나 마이그레이션 완료 마커가 있는 경우 -> IDB에서 바로 로드 (이중 쓰기/재마이그레이션 방지)
- if (settings && (migration?.status === 'completed' || migration?.status === 'fresh' || worksArr.length > 0)) {
- const loaded = this.assembleAppDataFromIDB(settings, worksArr, trashRec);
- const check = validateBackupPayload(loaded, { allowLegacy: true, allowIdbRefs: true });
- if (!check.valid) {
- setCorruptedLock(JSON.stringify(loaded), check.errors[0] || 'IndexedDB 저장 데이터 구조가 손상되었습니다.');
- return {
- version: 4, theme: 'auto', tutorialSeen: true, lastActiveWorkId: null,
- customMediaTypes: [], customColors: [], activeGenre: 'epic',
- customLabels: JSON.parse(JSON.stringify(DEFAULT_GENRE_LABELS)), works: []
- };
+ if (settings || migration?.status === 'completed' || migration?.status === 'fresh' || worksArr.length > 0) {
+ return this.hydrateValidatedIDBState(initialSnap);
  }
- ImageStore.hydrateRecords(blobsArr, check.normalized);
- storageState.revision = typeof settings._rev === 'number' ? Math.max(0, Math.floor(settings._rev)) : 0;
+
+ // 2) IDB가 비어 있음 -> 기존 localStorage 원본 확인 후 검증 -> 단일 트랜잭션 재확인 후 이전 -> 재열기 검증
+ const disk = this.readDiskRaw();
+ if (!disk.ok) {
+ // localStorage 접근 불가 시 IDB 단독 신규 시작 (다른 탭 선행 초기화 시 덮어쓰지 않고 디스크 최신본 로드)
+ const fresh = createSampleData();
+ const writeRes = await this.writeInitialIDB(fresh, 'fresh', 0);
+ if (writeRes.alreadyInitialized) {
+ ImageStore.pendingBlobs.clear();
+ return this.hydrateValidatedIDBState(await this.readAllFromIDB());
+ }
+ clearIdbFallbackLock();
  storageState.status = 'ready';
  storageState.dirty = false;
  storageState.lastError = null;
- storageState.migrationInfo = migration || null;
- return check.normalized;
- }
-
- // 2) IDB가 비어 있음 -> 기존 localStorage 원본 확인 후 검증 -> 단일 트랜잭션 이전 -> 재열기 검증
- const disk = this.readDiskRaw();
- if (!disk.ok) {
- // localStorage 접근 불가 시 IDB 단독 신규 시작
- const fresh = createSampleData();
- await this.writeInitialIDB(fresh, 'fresh', 0);
  return fresh;
  }
 
  if (disk.raw === null) {
- // 최초 실행 (기존 키 없음) -> 샘플 서재를 IDB에 초기화
+ // 최초 실행 (기존 키 없음) -> 샘플 서재를 IDB에 초기화 (다른 탭 선행 초기화 시 최신본 로드)
  const fresh = createSampleData();
+ const writeRes = await this.writeInitialIDB(fresh, 'fresh', 0);
+ if (writeRes.alreadyInitialized) {
+ ImageStore.pendingBlobs.clear();
+ storageState.isFreshInstall = false;
+ return this.hydrateValidatedIDBState(await this.readAllFromIDB());
+ }
  storageState.isFreshInstall = true;
- await this.writeInitialIDB(fresh, 'fresh', 0);
+ clearIdbFallbackLock();
+ storageState.status = 'ready';
+ storageState.dirty = false;
+ storageState.lastError = null;
  return fresh;
  }
 
- // 기존 localStorage 키가 존재함 -> 먼저 엄격 검증 (손상 시 원본 절대 보존, LL-05)
+ // 기존 localStorage 키가 존재함 -> 먼저 엄격 검증 (휴지통 포함, 손상 시 원본 절대 보존, LL-05, LL-3)
  let parsed;
  try {
  parsed = JSON.parse(disk.raw);
  } catch (_) {
  setCorruptedLock(disk.raw, '기존 저장소 JSON 구문이 손상되어 마이그레이션을 중단했습니다.');
- return {
- version: 4, theme: 'auto', tutorialSeen: true, lastActiveWorkId: null,
- customMediaTypes: [], customColors: [], activeGenre: 'epic',
- customLabels: JSON.parse(JSON.stringify(DEFAULT_GENRE_LABELS)), works: []
- };
+ return this.makeEmptySafeData();
  }
 
- const check = validateBackupPayload(parsed, { allowLegacy: true, allowIdbRefs: false });
+ const check = validateBackupPayload(parsed, { allowLegacy: true, allowIdbRefs: false, strictTrash: true });
  if (!check.valid) {
- setCorruptedLock(disk.raw, check.errors[0] || '기존 저장 데이터 구조가 손상되어 마이그레이션을 중단했습니다.');
- return {
- version: 4, theme: 'auto', tutorialSeen: true, lastActiveWorkId: null,
- customMediaTypes: [], customColors: [], activeGenre: 'epic',
- customLabels: JSON.parse(JSON.stringify(DEFAULT_GENRE_LABELS)), works: []
- };
+ setCorruptedLock(
+ disk.raw,
+ check.errors[0] || '기존 저장 데이터 구조가 손상되어 마이그레이션을 중단했습니다.',
+ check.partialNormalized ? {
+ partialNormalized: check.partialNormalized,
+ trashIssues: check.trashIssues || [],
+ summary: check.summary
+ } : null
+ );
+ return this.makeEmptySafeData();
  }
 
  // 검증된 데이터를 독립 사본으로 변환(Base64 -> 중복 제거 Blob) 후 단일 트랜잭션으로 IDB 이전
@@ -2624,7 +2821,12 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const expectedWorkCount = migratedData.works.length;
  const expectedRefs = ImageStore.collectReferencedIds(migratedData);
 
- await this.writeInitialIDB(migratedData, 'completed', legacyRev, blobsToStore);
+ const writeRes = await this.writeInitialIDB(migratedData, 'completed', legacyRev, blobsToStore);
+ if (writeRes.alreadyInitialized) {
+ // 다른 탭이 먼저 초기화·편집을 마친 경우 오래된 입력으로 덮어쓰지 않고 디스크 최신본 로드 (LL-5)
+ ImageStore.pendingBlobs.clear();
+ return this.hydrateValidatedIDBState(await this.readAllFromIDB());
+ }
 
  // 재열기 · 내용/참조 교차 검증 (완료 전 원본 삭제 금지 — 원본은 비상 롤백용으로 보존하며 이후 IDB 단독 쓰기)
  const verify = await this.readAllFromIDB();
@@ -2637,31 +2839,47 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  ImageStore.pendingBlobs.clear();
  ImageStore.hydrateRecords(verify.blobsArr, migratedData);
  storageState.revision = legacyRev;
+ clearCorruptedLock();
+ clearIdbFallbackLock();
  storageState.status = 'ready';
  storageState.dirty = false;
  storageState.lastError = null;
  storageState.migrationInfo = verify.migration;
+ this.markIdbActive(legacyRev);
  return migratedData;
  } catch (migErr) {
- console.error('IDB load/migration failed, keeping localStorage intact:', migErr);
- storageState.backend = 'localStorage';
- const fallbackData = this.loadFromLocalStorageSync();
- if (storageState.status === 'ready') {
- storageState.lastError = {
- code: 'IDB_FALLBACK',
- message: 'IndexedDB 초기화에 실패해 기존 저장소 모드로 안전하게 열었습니다.'
- };
- }
- return fallbackData;
+ console.error('IDB load/migration failed, entering protected fallback:', migErr);
+ return this.enterProtectedIdbFallback(migErr, 'read');
  }
  },
 
- async writeInitialIDB(data, migrationStatus, rev, blobsToStore = []) {
+ // LL-5: 동일 readwrite 트랜잭션 내에서 선행 초기화 여부를 재확인한 뒤에만 초기 쓰기 수행
+ async writeInitialIDB(data, migrationStatus, rev, blobsToStore = [], options = {}) {
+ const { forceOverwrite = false } = options;
+ return await scheduleExclusiveStorageTask(async () => {
  const db = await this.openIDB();
  const tx = db.transaction(['meta', 'works', 'blobs'], 'readwrite');
  const metaStore = tx.objectStore('meta');
  const worksStore = tx.objectStore('works');
  const blobsStore = tx.objectStore('blobs');
+
+ const [existingSettings, existingMigration, existingWorkCount] = await Promise.all([
+ this.reqToPromise(metaStore.get('settings')),
+ this.reqToPromise(metaStore.get('migration')),
+ this.reqToPromise(worksStore.count())
+ ]);
+
+ const alreadyInitialized = Boolean(
+ existingSettings ||
+ existingMigration?.status === 'completed' ||
+ existingMigration?.status === 'fresh' ||
+ existingWorkCount > 0
+ );
+
+ if (alreadyInitialized && !forceOverwrite) {
+ await this.txToPromise(tx);
+ return { written: false, alreadyInitialized: true };
+ }
 
  worksStore.clear();
  for (const w of (data.works || [])) {
@@ -2689,6 +2907,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  storageState.revision = rev;
  storageState.lastSavedAt = Date.now();
  storageState.lastSavedLabel = formatNowTime();
+ this.markIdbActive(rev);
+ return { written: true, alreadyInitialized: false };
+ });
  },
 
  async buildPreRestoreSnapshotRecord(currentData, reason = 'restore') {
@@ -2818,6 +3039,12 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  preRestoreSnapshot = null,
  allowWithoutSnapshot = false
  } = options;
+ if (isIdbFallbackLocked()) {
+ const msg = storageState.idbFallbackReason || 'IndexedDB 일시 장애로 읽기 전용 보호 모드입니다. IndexedDB 재시도 또는 JSON 백업을 이용해 주세요.';
+ storageState.status = 'idb_unavailable';
+ storageState.lastError = { code: 'IDB_UNAVAILABLE', message: msg };
+ return { ok: false, code: 'IDB_UNAVAILABLE', message: msg };
+ }
  if (isCorruptedLocked() && !forceOverwriteCorrupted) {
  const msg = '손상된 기존 데이터를 보호하기 위해 자동 저장이 중지되었습니다. 복구 또는 초기화를 먼저 진행해 주세요.';
  storageState.corruptedLock = true;
@@ -2933,6 +3160,12 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  // 단일 작품 레코드 단위 비동기 IDB 저장 (LL-07: 전체 JSON 직렬화 회피)
  async saveWorkAsync(workId, options = {}) {
  const { forceOverwriteConflict = false, forceOverwriteCorrupted = false } = options;
+ if (isIdbFallbackLocked()) {
+ const msg = storageState.idbFallbackReason || 'IndexedDB 일시 장애로 읽기 전용 보호 모드입니다. IndexedDB 재시도 또는 JSON 백업을 이용해 주세요.';
+ storageState.status = 'idb_unavailable';
+ storageState.lastError = { code: 'IDB_UNAVAILABLE', message: msg };
+ return { ok: false, code: 'IDB_UNAVAILABLE', message: msg };
+ }
  if (isCorruptedLocked() && !forceOverwriteCorrupted) {
  const msg = '손상된 기존 데이터를 보호하기 위해 자동 저장이 중지되었습니다. 복구 또는 초기화를 먼저 진행해 주세요.';
  storageState.corruptedLock = true;
@@ -3000,6 +3233,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  storageState.lastSavedAt = Date.now();
  storageState.lastSavedLabel = formatNowTime();
  storageState.blobCount = ImageStore.urlCache.size;
+ this.markIdbActive(nextRev);
  notifyOtherTabs(nextRev);
  return { ok: true, revision: nextRev, scope: 'work', workId };
  } catch (err) {
@@ -3023,6 +3257,12 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  preRestoreSnapshot = null,
  allowWithoutSnapshot = false
  } = options;
+ if (isIdbFallbackLocked()) {
+ const msg = storageState.idbFallbackReason || 'IndexedDB 일시 장애로 읽기 전용 보호 모드입니다. IndexedDB 재시도 또는 JSON 백업을 이용해 주세요.';
+ storageState.status = 'idb_unavailable';
+ storageState.lastError = { code: 'IDB_UNAVAILABLE', message: msg };
+ return { ok: false, code: 'IDB_UNAVAILABLE', message: msg };
+ }
  if (isCorruptedLocked() && !forceOverwriteCorrupted) {
  const msg = '손상된 기존 데이터를 보호하기 위해 자동 저장이 중지되었습니다. 복구 또는 초기화를 먼저 진행해 주세요.';
  storageState.corruptedLock = true;
@@ -3126,6 +3366,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  storageState.lastSavedAt = Date.now();
  storageState.lastSavedLabel = formatNowTime();
  ImageStore.revokeUnusedUrls(data);
+ this.markIdbActive(nextRev);
  notifyOtherTabs(nextRev);
  return { ok: true, revision: nextRev, scope: 'full', snapshotSaved: Boolean(preRestoreSnapshot && !allowWithoutSnapshot) };
  } catch (err) {
@@ -3146,27 +3387,15 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  async reloadFromDiskAsync() {
  if (storageState.backend !== 'indexeddb') {
- return this.loadFromLocalStorageSync();
+ return this.loadFromLocalStorageSync({
+ readOnlyFallback: isIdbFallbackLocked(),
+ idbErrorReason: storageState.idbFallbackReason,
+ hadIdbHistory: storageState.idbFallbackHadHistory
+ });
  }
- const { settings, trashRec, worksArr, blobsArr } = await this.readAllFromIDB();
- if (!settings) return createSampleData();
- const loaded = this.assembleAppDataFromIDB(settings, worksArr, trashRec);
- const check = validateBackupPayload(loaded, { allowLegacy: true, allowIdbRefs: true });
- if (!check.valid) {
- setCorruptedLock(JSON.stringify(loaded), check.errors[0] || 'IndexedDB 저장 데이터 구조가 손상되었습니다.');
- return {
- version: 4, theme: 'auto', tutorialSeen: true, lastActiveWorkId: null,
- customMediaTypes: [], customColors: [], activeGenre: 'epic',
- customLabels: JSON.parse(JSON.stringify(DEFAULT_GENRE_LABELS)), works: [], trashedWorks: []
- };
- }
- ImageStore.hydrateRecords(blobsArr, check.normalized);
- storageState.revision = typeof settings._rev === 'number' ? Math.max(0, Math.floor(settings._rev)) : 0;
- clearCorruptedLock();
- storageState.status = 'ready';
- storageState.dirty = false;
- storageState.lastError = null;
- return check.normalized;
+ const snap = await this.readAllFromIDB();
+ if (!snap.settings && !snap.worksArr.length) return createSampleData();
+ return this.hydrateValidatedIDBState(snap);
  },
 
  async resetAsync(options = {}) {
@@ -3224,6 +3453,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  },
 
  scheduleWorkSave(workId, options = {}) {
+ if (isIdbFallbackLocked()) {
+ storageState.status = 'idb_unavailable';
+ updateSaveStatusUI();
+ return;
+ }
  if (isCorruptedLocked()) {
  storageState.corruptedLock = true;
  storageState.status = 'corrupted';
@@ -3255,12 +3489,28 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  expectedRevision = null,
  preRestoreSnapshot = null,
  allowWithoutSnapshot = false,
+ dataOverride = null,
  silent = false,
  skipSeqIncrement = false
  } = options;
 
  clearTimeout(this.debounceTimer);
  this.debounceTimer = null;
+
+ // LL-6: IndexedDB 일시 장애 보호 모드에서는 예전 localStorage 사본에 자동 저장 차단
+ if (isIdbFallbackLocked()) {
+ const msg = storageState.idbFallbackReason || 'IndexedDB 일시 장애로 자동 저장이 중지되었습니다. IndexedDB 재시도 또는 JSON 백업을 이용해 주세요.';
+ storageState.status = 'idb_unavailable';
+ storageState.lastError = { code: 'IDB_UNAVAILABLE', message: msg };
+ const lockedRes = { ok: false, code: 'IDB_UNAVAILABLE', message: msg };
+ persistData.lastResult = lockedRes;
+ updateSaveStatusUI();
+ if (!silent) {
+ showToast(msg, null, { isError: true });
+ openIdbUnavailableModal();
+ }
+ return Promise.resolve(lockedRes);
+ }
 
  // 손상 잠금 상태에서 일반 저장 요청은 큐 진입 단계에서부터 차단 (상태를 saving으로 바꾸지 않음)
  if (isCorruptedLocked() && !forceOverwriteCorrupted) {
@@ -3280,19 +3530,32 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
 
  if (!skipSeqIncrement) this.mutationSeq += 1;
- if (forceFull || !workId) this.pendingFull = true;
+ if (forceFull || !workId || dataOverride) this.pendingFull = true;
  else this.pendingWorkIds.add(workId);
  storageState.dirty = true;
  updateSaveStatusUI();
 
  const runTask = async () => {
  const seqAtStart = this.mutationSeq;
- const doFull = this.pendingFull || forceFull || this.pendingWorkIds.size > 1 || expectedRevision !== null || Boolean(preRestoreSnapshot);
+ const doFull = this.pendingFull || forceFull || this.pendingWorkIds.size > 1 || expectedRevision !== null || Boolean(preRestoreSnapshot) || Boolean(dataOverride);
  const targetIds = Array.from(this.pendingWorkIds);
  this.pendingFull = false;
  this.pendingWorkIds.clear();
 
- // 큐 실제 실행 시점에서도 손상 잠금을 다시 검사 (이전 작업 중 손상 감지된 경우 포함)
+ // 큐 실제 실행 시점에서도 보호 잠금을 다시 검사
+ if (isIdbFallbackLocked()) {
+ const msg = storageState.idbFallbackReason || 'IndexedDB 일시 장애로 자동 저장이 중지되었습니다.';
+ storageState.status = 'idb_unavailable';
+ storageState.lastError = { code: 'IDB_UNAVAILABLE', message: msg };
+ const lockedRes = { ok: false, code: 'IDB_UNAVAILABLE', message: msg };
+ persistData.lastResult = lockedRes;
+ updateSaveStatusUI();
+ if (!silent) {
+ showToast(msg, null, { isError: true });
+ openIdbUnavailableModal();
+ }
+ return lockedRes;
+ }
  if (isCorruptedLocked() && !forceOverwriteCorrupted) {
  const msg = '손상된 기존 데이터를 보호하기 위해 자동 저장이 중지되었습니다. 복구 또는 초기화를 먼저 진행해 주세요.';
  storageState.corruptedLock = true;
@@ -3316,13 +3579,13 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
 
  const res = await scheduleExclusiveStorageTask(async () => {
- if (!doFull && targetIds.length === 1) {
+ if (!doFull && targetIds.length === 1 && !dataOverride) {
  return await StorageAdapter.saveWorkAsync(targetIds[0], {
  forceOverwriteConflict,
  forceOverwriteCorrupted
  });
  }
- return await StorageAdapter.saveFullAsync(appData, {
+ return await StorageAdapter.saveFullAsync(dataOverride || appData, {
  forceOverwriteConflict,
  forceOverwriteCorrupted,
  pruneOrphanBlobs,
@@ -3383,6 +3646,19 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  async flush(options = {}) {
  clearTimeout(this.debounceTimer);
  this.debounceTimer = null;
+ if (isIdbFallbackLocked()) {
+ const msg = storageState.idbFallbackReason || 'IndexedDB 일시 장애로 자동 저장이 중지되었습니다.';
+ storageState.status = 'idb_unavailable';
+ storageState.lastError = { code: 'IDB_UNAVAILABLE', message: msg };
+ const lockedRes = { ok: false, code: 'IDB_UNAVAILABLE', message: msg };
+ persistData.lastResult = lockedRes;
+ updateSaveStatusUI();
+ if (!options.silent) {
+ showToast(msg, null, { isError: true });
+ openIdbUnavailableModal();
+ }
+ return lockedRes;
+ }
  if (isCorruptedLocked() && !options.forceOverwriteCorrupted) {
  const msg = '손상된 기존 데이터를 보호하기 위해 자동 저장이 중지되었습니다. 복구 또는 초기화를 먼저 진행해 주세요.';
  storageState.corruptedLock = true;
@@ -3583,6 +3859,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  },
 
  async undoById(entryId) {
+ if (isIdbFallbackLocked()) {
+ showToast('IndexedDB 일시 장애 보호 중에는 복원할 수 없습니다', null, { isError: true });
+ openIdbUnavailableModal();
+ return false;
+ }
  if (isCorruptedLocked()) {
  showToast('저장 데이터 손상 보호 중에는 복원할 수 없습니다', null, { isError: true });
  return false;
@@ -4125,11 +4406,13 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const t = document.getElementById('canvas-saved-time');
  const saveBtn = document.getElementById('canvas-save-btn');
  const locked = isCorruptedLocked();
- const isHardError = locked || ['error', 'conflict', 'access_denied'].includes(storageState.status);
- const isPending = !locked && (storageState.status === 'saving' || AutosaveScheduler.hasPending());
+ const idbLocked = isIdbFallbackLocked();
+ const isHardError = locked || idbLocked || ['error', 'conflict', 'access_denied'].includes(storageState.status);
+ const isPending = !locked && !idbLocked && (storageState.status === 'saving' || AutosaveScheduler.hasPending());
 
  if (t) {
  if (locked) t.textContent = '손상 보호';
+ else if (idbLocked) t.textContent = 'IDB 장애 · 읽기전용';
  else if (storageState.status === 'conflict') t.textContent = '충돌 · 미저장';
  else if (isHardError) t.textContent = '미저장 오류';
  else if (isPending || storageState.dirty) t.textContent = '저장 중...';
@@ -4675,9 +4958,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  function setThemeMode(mode) {
  appData.theme = ['auto', 'light', 'dark'].includes(mode) ? mode : 'auto';
  applyTheme(true);
- if (isCorruptedLocked()) {
+ if (isStorageWriteLocked()) {
  persistData({ silent: true });
- showToast('손상 보호 잠금 중에는 테마 설정을 저장하지 않습니다', null, { isError: true });
+ showToast(isIdbFallbackLocked() ? 'IndexedDB 장애 보호 중에는 테마 설정을 저장하지 않습니다' : '손상 보호 잠금 중에는 테마 설정을 저장하지 않습니다', null, { isError: true });
  return;
  }
  persistData();
@@ -5154,8 +5437,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  },
 
  async moveWorkByStep(workId, delta, options = {}) {
- if (isCorruptedLocked()) {
- showToast('손상 보호 잠금 중에는 서재 순서를 변경할 수 없습니다', null, { isError: true });
+ if (isStorageWriteLocked()) {
+ showToast(isIdbFallbackLocked() ? 'IndexedDB 장애 보호 중에는 서재 순서를 변경할 수 없습니다' : '손상 보호 잠금 중에는 서재 순서를 변경할 수 없습니다', null, { isError: true });
  return false;
  }
  const filtered = this.getFilteredWorks();
@@ -5186,9 +5469,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (e.pointerType === 'mouse' && e.button !== 0) return;
  if (e.target.closest('[data-edit-work]') || e.target.closest('[data-move-dir]')) return;
  if (this.getFilteredWorks().length < 2) return;
- if (isCorruptedLocked()) {
+ if (isStorageWriteLocked()) {
  if (uiState.shelfReorderMode) {
- showToast('손상 보호 잠금 중에는 서재 순서를 변경할 수 없습니다', null, { isError: true });
+ showToast(isIdbFallbackLocked() ? 'IndexedDB 장애 보호 중에는 서재 순서를 변경할 수 없습니다' : '손상 보호 잠금 중에는 서재 순서를 변경할 수 없습니다', null, { isError: true });
  }
  return;
  }
@@ -9054,7 +9337,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  <div class="flex items-center justify-between gap-2">
  <div class="text-[13px] font-bold">데이터 백업 및 복구</div>
  <span id="st-storage-info" class="text-[10.5px] font-semibold truncate" style="color: var(--text-muted);">
- ${storageState.backend === 'indexeddb' ? `IndexedDB · 이미지 ${storageState.blobCount}개` : 'localStorage 폴백'}
+ ${storageState.backend === 'indexeddb' ? `IndexedDB · 이미지 ${storageState.blobCount}개` : isIdbFallbackLocked() ? 'IDB 일시 장애 · 읽기 전용' : 'localStorage 모드'}
  </span>
  </div>
  <div class="grid grid-cols-2 gap-2">
@@ -9085,6 +9368,16 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  <span>백업 파일(.json) 불러오기</span>
  <input id="st-import-file" type="file" accept=".json,application/json" class="hidden" />
  </label>
+
+ ${isIdbFallbackLocked() ? `
+ <div class="p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-[11.5px] space-y-2">
+ <div class="font-bold text-amber-600 dark:text-amber-400">IndexedDB 일시 장애 · 읽기 전용 보호 중</div>
+ <div style="color: var(--text-secondary);">${escapeHtml(storageState.idbFallbackReason)}</div>
+ <button type="button" id="st-retry-idb-btn"
+ class="w-full h-8 rounded-lg text-[11.5px] font-bold transition active:scale-95"
+ style="background: var(--accent-solid); color: var(--accent-solid-fg);">IndexedDB 다시 연결 시도</button>
+ </div>
+ ` : ''}
 
  <!-- Fix 4: 직전 보관 스냅샷 확인 · 내려받기 · 복원 경로 -->
  <div id="st-snapshot-area" class="hidden pt-2 border-t space-y-2" style="border-color: var(--border-hairline);"></div>
@@ -9129,6 +9422,12 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  document.getElementById('st-close').onclick = closeModal;
  const swUpdBtn = document.getElementById('st-sw-update-btn');
  if (swUpdBtn) swUpdBtn.onclick = () => AppOfflineManager.applyPendingUpdate();
+ const retryIdbBtn = document.getElementById('st-retry-idb-btn');
+ if (retryIdbBtn) retryIdbBtn.onclick = () => retryIndexedDBRecovery();
+ // LL-2: 설정 창을 열 때 활성 서비스 워커 기준의 최신 오프라인 준비 상태 재동기화
+ if (AppOfflineManager.isSecureWebOrigin() && AppOfflineManager.swRegistration) {
+ AppOfflineManager.syncRegistrationStatus(AppOfflineManager.swRegistration);
+ }
  document.getElementById('st-open-recovery').onclick = () => openRecoveryModal(fromCanvas);
  document.getElementById('st-open-tutorial').onclick = () => openTutorialModal();
  if (activeWork) {
@@ -9269,11 +9568,14 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  const curWorkCount = appData.works.length;
  const curNodeCount = appData.works.reduce((acc, w) => acc + (w.nodes?.length || 0), 0);
- const { workCount, nodeCount, edgeCount, logCount } = check.summary;
+ const { workCount, nodeCount, edgeCount, logCount, trashedCount = 0 } = check.summary;
+ const trashIssues = Array.isArray(check.trashIssues) ? check.trashIssues : [];
+ const hasTrashIssues = trashIssues.length > 0;
+ const nonTrashWarnings = (check.warnings || []).filter(w => !w.startsWith('휴지통'));
  const snapMissingCount = preparedSnap?.bundle?.missingCount || 0;
  const snapReady = Boolean(preparedSnap && preparedSnap.record);
 
- openModal(`
+ const confirmModalSession = openModal(`
  <div class="flex items-center justify-between mb-3">
  <h3 class="text-[16.5px] font-bold tracking-tight">백업 복구 확인</h3>
  <button type="button" id="imp-confirm-close" class="w-8 h-8 rounded-full flex items-center justify-center"
@@ -9299,9 +9601,26 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  <div class="p-3 rounded-2xl border" style="background: var(--bg-subtle); border-color: var(--border-strong);">
  <div class="text-[10.5px] font-semibold" style="color: var(--text-muted);">불러올 백업</div>
  <div class="font-bold mt-1">작품 ${workCount}개 · 인물 ${nodeCount}명</div>
- <div class="text-[10.5px] mt-0.5" style="color: var(--text-secondary);">관계 ${edgeCount}개 · 로그 ${logCount}개</div>
+ <div class="text-[10.5px] mt-0.5" style="color: var(--text-secondary);">관계 ${edgeCount}개 · 로그 ${logCount}개${trashedCount > 0 ? ` · 휴지통 ${trashedCount}개` : ''}</div>
  </div>
  </div>
+
+ ${hasTrashIssues ? `
+ <div class="p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-[11.5px] space-y-2">
+ <div class="font-bold text-amber-600 dark:text-amber-400">휴지통 제외 항목 ${trashIssues.length}건 감지 (정상 휴지통 ${trashedCount}건은 유지)</div>
+ <div class="space-y-1 max-h-28 overflow-y-auto" style="color: var(--text-primary);">
+ ${trashIssues.slice(0, 6).map(it => {
+ const label = it.title ? `'${it.title}'` : (it.id ? `ID '${it.id}'` : (it.index >= 0 ? `${it.index + 1}번째 항목` : '휴지통'));
+ return `<div>• ${escapeHtml(label)}: ${escapeHtml(it.reason)}</div>`;
+ }).join('')}
+ ${trashIssues.length > 6 ? `<div class="opacity-75">외 ${trashIssues.length - 6}건 더 있음</div>` : ''}
+ </div>
+ <label class="flex items-start gap-2 pt-1.5 border-t cursor-pointer select-none" style="border-color: rgba(245, 158, 11, 0.25);">
+ <input id="imp-confirm-trash-ack" type="checkbox" class="mt-0.5 shrink-0" />
+ <span class="text-[11.5px] font-semibold leading-snug" style="color: var(--text-primary);">위 제외 항목 ${trashIssues.length}건을 확인했으며, 정상 작품(${workCount}개)과 정상 휴지통(${trashedCount}개)만 복구합니다.</span>
+ </label>
+ </div>
+ ` : ''}
 
  ${lockedBefore ? `
  <div class="p-2.5 rounded-xl border text-[11.5px]" style="background: var(--bg-subtle); border-color: var(--border-hairline); color: var(--text-secondary);">
@@ -9350,9 +9669,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
  `}
 
- ${check.warnings.length ? `
+ ${nonTrashWarnings.length ? `
  <div class="p-2.5 rounded-xl border text-[11px]" style="background: var(--bg-subtle); border-color: var(--border-hairline); color: var(--text-muted);">
- ${check.warnings.slice(0, 3).map(w => `<div>• ${escapeHtml(w)}</div>`).join('')}
+ ${nonTrashWarnings.slice(0, 3).map(w => `<div>• ${escapeHtml(w)}</div>`).join('')}
  </div>
  ` : ''}
  </div>
@@ -9365,9 +9684,34 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
  `);
 
+ let applyInProgress = false;
+ const applyBtn = document.getElementById('imp-confirm-apply');
+ const cancelBtn = document.getElementById('imp-confirm-cancel');
+ const closeBtn = document.getElementById('imp-confirm-close');
  const exportFirstBtn = document.getElementById('imp-export-current-first');
+ const trashAckBox = document.getElementById('imp-confirm-trash-ack');
+ const defaultApplyLabel = allowWithoutSnapshot ? '스냅샷 없이 교체 계속' : '전체 교체 및 복구';
+
+ const syncApplyButtonState = () => {
+ if (!isModalSessionActive(confirmModalSession) || !applyBtn) return;
+ const waitingTrashAck = hasTrashIssues && !(trashAckBox && trashAckBox.checked);
+ applyBtn.disabled = applyInProgress || waitingTrashAck;
+ applyBtn.style.opacity = applyBtn.disabled ? '0.55' : '1';
+ applyBtn.textContent = applyInProgress ? '복구 저장 중...' : defaultApplyLabel;
+ if (cancelBtn) cancelBtn.disabled = applyInProgress;
+ if (closeBtn) closeBtn.disabled = applyInProgress;
+ if (exportFirstBtn) exportFirstBtn.disabled = applyInProgress;
+ if (trashAckBox) trashAckBox.disabled = applyInProgress;
+ };
+
+ if (trashAckBox) {
+ trashAckBox.onchange = syncApplyButtonState;
+ }
+ syncApplyButtonState();
+
  if (exportFirstBtn) {
  exportFirstBtn.onclick = async () => {
+ if (applyInProgress) return;
  await exportBackupWithVerification(appData, {
  action: 'download',
  prefix: 'lorelink_pre_restore',
@@ -9376,17 +9720,28 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  });
  };
  }
- document.getElementById('imp-confirm-close').onclick = () => openSettingsModal(fromCanvas);
- document.getElementById('imp-confirm-cancel').onclick = () => openSettingsModal(fromCanvas);
- document.getElementById('imp-confirm-apply').onclick = async () => {
- const rollbackCopy = JSON.parse(JSON.stringify(appData));
+ closeBtn.onclick = () => { if (!applyInProgress) openSettingsModal(fromCanvas); };
+ cancelBtn.onclick = () => { if (!applyInProgress) openSettingsModal(fromCanvas); };
+
+ // LL-4: 첫 줄부터 진행 중 상태로 중복 실행을 차단하고, 독립 데이터 사본을 저장 성공 시에만 전역 appData에 반영
+ applyBtn.onclick = async () => {
+ if (applyInProgress) return;
+ if (hasTrashIssues && !(trashAckBox && trashAckBox.checked)) {
+ showToast('제외되는 휴지통 항목 안내에 동의해 주세요', null, { isError: true });
+ trashAckBox?.focus();
+ return;
+ }
+ applyInProgress = true;
+ syncApplyButtonState();
+
  const prevRev = storageState.revision;
  const prevStatus = storageState.status;
  const prevCorruptedLock = storageState.corruptedLock;
+ const restorePayload = JSON.parse(JSON.stringify(check.normalized));
+ restorePayload._rev = prevRev;
 
- appData = check.normalized;
- appData._rev = prevRev;
- const saved = await persistData({
+ const res = await AutosaveScheduler.enqueue({
+ dataOverride: restorePayload,
  forceFull: true,
  expectedRevision: confirmedRev,
  forceOverwriteConflict: false,
@@ -9396,16 +9751,15 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  allowWithoutSnapshot,
  silent: true
  });
- const res = persistData.lastResult || { ok: false };
- if (!saved) {
- // 저장 실패·충돌 시 메모리 상태 및 잠금 즉시 롤백
- appData = rollbackCopy;
+
+ if (!res || !res.ok) {
+ // 전역 appData는 변경되지 않았으므로 저장 상태만 정리하고 실패 유형에 따라 분기
  storageState.revision = prevRev;
  storageState.corruptedLock = prevCorruptedLock;
  storageState.status = prevCorruptedLock ? 'corrupted' : prevStatus;
  updateSaveStatusUI();
 
- if (res.code === 'CONFLICT') {
+ if (res?.code === 'CONFLICT') {
  try {
  const latest = await StorageAdapter.reloadFromDiskAsync();
  appData = latest;
@@ -9426,7 +9780,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  return;
  }
 
- if (res.snapshotFailed && !allowWithoutSnapshot) {
+ if (res?.snapshotFailed && !allowWithoutSnapshot) {
  showToast(res.message || '스냅샷 저장 공간이 부족합니다. 먼저 JSON을 내려받은 뒤 진행해 주세요.', null, { isError: true });
  applyImportedJson(rawStr, {
  reconfirmNotice: '저장 공간 부족으로 내부 스냅샷 저장에 실패했습니다. 아래에서 현재 기록을 JSON으로 먼저 내려받은 뒤 [스냅샷 없이 교체 계속]을 선택하세요.',
@@ -9435,10 +9789,13 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  return;
  }
 
- showToast(res.message || '저장 공간 부족 등으로 복구에 실패하여 기존 데이터를 유지했습니다', null, { isError: true });
+ applyInProgress = false;
+ syncApplyButtonState();
+ showToast(res?.message || '저장 공간 부족 등으로 복구에 실패하여 기존 데이터를 유지했습니다', null, { isError: true });
  return;
  }
 
+ appData = restorePayload;
  UndoManager.clear();
  applyTheme();
  closeModal();
@@ -9448,7 +9805,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  } else {
  renderHome();
  }
- showToast(`백업 복구 완료 (작품 ${workCount}개)`);
+ showToast(`백업 복구 완료 (작품 ${workCount}개${trashedCount > 0 ? ` · 휴지통 ${trashedCount}개` : ''})`);
  };
  }
 
@@ -9537,8 +9894,17 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  });
  };
  }
- document.getElementById('st-reset-no').onclick = bindResetBtn;
- document.getElementById('st-reset-yes').onclick = async () => {
+ let resetInProgress = false;
+ const resetYesBtn = document.getElementById('st-reset-yes');
+ const resetNoBtn = document.getElementById('st-reset-no');
+ resetNoBtn.onclick = () => { if (!resetInProgress) bindResetBtn(); };
+ resetYesBtn.onclick = async () => {
+ if (resetInProgress) return;
+ resetInProgress = true;
+ resetYesBtn.disabled = true;
+ resetNoBtn.disabled = true;
+ resetYesBtn.style.opacity = '0.55';
+ resetYesBtn.textContent = '초기화 중...';
  const rollbackCopy = JSON.parse(JSON.stringify(appData));
  const prevRev = storageState.revision;
  const prevStatus = storageState.status;
@@ -9592,6 +9958,13 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  return;
  }
 
+ resetInProgress = false;
+ if (resetYesBtn) {
+ resetYesBtn.disabled = false;
+ resetYesBtn.style.opacity = '1';
+ resetYesBtn.textContent = allowWithoutSnapshot ? '스냅샷 없이 초기화' : '초기화 실행';
+ }
+ if (resetNoBtn) resetNoBtn.disabled = false;
  showToast(resetRes.result?.message || '초기화 저장에 실패했습니다', null, { isError: true });
  return;
  }
@@ -11676,8 +12049,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const toggleShelfReorderMode = (forceVal = null) => {
  ShelfReorderManager.cancelDrag(true);
  const next = forceVal !== null ? Boolean(forceVal) : !uiState.shelfReorderMode;
- if (next && isCorruptedLocked()) {
- showToast('손상 보호 잠금 중에는 서재 순서를 변경할 수 없습니다', null, { isError: true });
+ if (next && isStorageWriteLocked()) {
+ showToast(isIdbFallbackLocked() ? 'IndexedDB 장애 보호 중에는 서재 순서를 변경할 수 없습니다' : '손상 보호 잠금 중에는 서재 순서를 변경할 수 없습니다', null, { isError: true });
  return;
  }
  uiState.shelfReorderMode = next;
@@ -11824,7 +12197,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const icon = document.getElementById('canvas-save-icon');
  if (!savedOk) {
  vibrate([25, 40, 25]);
- if (storageState.status !== 'conflict' && !isCorruptedLocked()) {
+ if (storageState.status !== 'conflict' && !isCorruptedLocked() && !isIdbFallbackLocked()) {
  openSaveFailureModal();
  }
  return;
@@ -12176,6 +12549,10 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
 
  function openCorruptedDataModal() {
+ const partial = storageState.corruptedPartialRecovery;
+ const partialIssues = Array.isArray(partial?.trashIssues) ? partial.trashIssues : [];
+ const partialSummary = partial?.summary || null;
+
  openModal(`
  <div class="flex items-center justify-between mb-3">
  <h3 class="text-[16.5px] font-bold text-rose-500">저장 데이터 손상 감지</h3>
@@ -12185,15 +12562,34 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  <p class="text-[12.5px] leading-relaxed mb-3" style="color: var(--text-secondary);">
  기존 저장 데이터를 읽는 중 손상이 발견되었습니다. <strong>원본 데이터가 자동 삭제되지 않도록 저장을 일시 잠갔습니다.</strong>
  </p>
- <div class="p-3 rounded-2xl border border-rose-500/30 bg-rose-500/5 text-[11.5px] text-rose-500 font-medium mb-4">
- 원인: ${escapeHtml(storageState.corruptedReason || '데이터 구조 오류')}
+ <div class="p-3 rounded-2xl border border-rose-500/30 bg-rose-500/5 text-[11.5px] text-rose-500 font-medium mb-3 space-y-1">
+ <div>원인: ${escapeHtml(storageState.corruptedReason || '데이터 구조 오류')}</div>
+ ${partialIssues.length ? partialIssues.slice(0, 4).map(it => {
+ const lbl = it.title ? `'${it.title}'` : (it.id ? `ID '${it.id}'` : `휴지통 ${it.index + 1}번째`);
+ return `<div class="opacity-90">• ${escapeHtml(lbl)}: ${escapeHtml(it.reason)}</div>`;
+ }).join('') : ''}
  </div>
+ ${partial?.partialNormalized ? `
+ <div class="p-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 text-[11.5px] mb-3 space-y-1.5">
+ <div class="font-bold text-amber-600 dark:text-amber-400">정상 기록 부분 복구 가능</div>
+ <div style="color: var(--text-secondary);">
+ 활성 작품 <strong>${partialSummary?.workCount || 0}개</strong>와 정상 휴지통 <strong>${partialSummary?.trashedCount || 0}개</strong>는 손상 없이 확인되었습니다. 먼저 원본을 내려받아 보관한 뒤, 문제 휴지통 항목(${partialIssues.length}건)만 제외하고 복구할 수 있습니다.
+ </div>
+ </div>
+ ` : ''}
  <div class="space-y-2">
  <button type="button" id="cd-export-raw"
  class="w-full h-11 rounded-2xl text-[13px] font-bold inline-flex items-center justify-center gap-1.5"
  style="background: var(--accent-solid); color: var(--accent-solid-fg);">
  ${ICONS.download(14)}<span>손상된 원본 데이터 내보내기 (보관용)</span>
  </button>
+ ${partial?.partialNormalized ? `
+ <button type="button" id="cd-recover-partial"
+ class="w-full h-10 rounded-xl border text-[12.5px] font-bold"
+ style="background: var(--bg-elevated); border-color: var(--border-strong); color: var(--text-primary);">
+ 문제 휴지통 ${partialIssues.length}건 제외하고 정상 기록 복구
+ </button>
+ ` : ''}
  <button type="button" id="cd-open-restore"
  class="w-full h-10 rounded-xl border text-[12.5px] font-bold"
  style="background: var(--bg-elevated); border-color: var(--border-strong); color: var(--text-primary);">
@@ -12224,8 +12620,133 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  showToast('원본 파일 내보내기에 실패했습니다', null, { isError: true });
  }
  };
+ const partialBtn = document.getElementById('cd-recover-partial');
+ if (partialBtn && partial?.partialNormalized) {
+ let partialRunning = false;
+ partialBtn.onclick = async () => {
+ if (partialRunning) return;
+ partialRunning = true;
+ partialBtn.disabled = true;
+ partialBtn.style.opacity = '0.55';
+ partialBtn.textContent = '정상 기록 복구 중...';
+
+ const recoveredData = JSON.parse(JSON.stringify(partial.partialNormalized));
+ const res = await AutosaveScheduler.enqueue({
+ dataOverride: recoveredData,
+ forceFull: true,
+ forceOverwriteConflict: true,
+ forceOverwriteCorrupted: true,
+ pruneOrphanBlobs: false,
+ silent: true
+ });
+ if (!res || !res.ok) {
+ partialRunning = false;
+ partialBtn.disabled = false;
+ partialBtn.style.opacity = '1';
+ partialBtn.textContent = `문제 휴지통 ${partialIssues.length}건 제외하고 정상 기록 복구`;
+ showToast(res?.message || '부분 복구 저장에 실패했습니다. 원본 파일을 먼저 보관해 주세요.', null, { isError: true });
+ return;
+ }
+ appData = recoveredData;
+ UndoManager.clear();
+ updateSaveStatusUI();
+ applyTheme();
+ closeModal();
+ renderHome();
+ showToast(`정상 기록을 복구했습니다 (작품 ${appData.works.length}개 · 휴지통 ${appData.trashedWorks.length}개)`);
+ };
+ }
  document.getElementById('cd-open-restore').onclick = () => openSettingsModal(uiState.screen === 'canvas');
  document.getElementById('cd-reset-sample').onclick = () => openSettingsModal(uiState.screen === 'canvas');
+ }
+
+ async function retryIndexedDBRecovery() {
+ StorageAdapter.db = null;
+ const prevBackend = storageState.backend;
+ const recovered = await StorageAdapter.initAndLoad();
+ appData = recovered;
+ updateSaveStatusUI();
+ applyTheme(false);
+ if (storageState.backend === 'indexeddb' && !isIdbFallbackLocked()) {
+ UndoManager.clear();
+ closeModal();
+ if (isCorruptedLocked()) {
+ renderHome();
+ openCorruptedDataModal();
+ return true;
+ }
+ if (uiState.screen === 'canvas') {
+ if (!appData.works.some(w => w.id === uiState.activeWorkId)) goBackHome(false);
+ else renderCanvas();
+ } else {
+ renderHome();
+ }
+ showToast('IndexedDB 연결을 복구해 최신 기록을 불러왔습니다');
+ return true;
+ }
+ if (prevBackend === 'localStorage' && !isIdbFallbackLocked()) {
+ closeModal();
+ renderHome();
+ return true;
+ }
+ showToast('IndexedDB에 아직 연결할 수 없습니다. 브라우저를 재시작하거나 JSON으로 내보내 보관해 주세요.', null, { isError: true });
+ return false;
+ }
+
+ function openIdbUnavailableModal() {
+ const hadHistory = storageState.idbFallbackHadHistory;
+ const workCnt = appData.works?.length || 0;
+ openModal(`
+ <div class="flex items-center justify-between mb-3">
+ <h3 class="text-[16.5px] font-bold text-amber-600 dark:text-amber-400">IndexedDB 일시 장애 · 읽기 전용</h3>
+ <button type="button" id="idb-close" class="w-8 h-8 rounded-full flex items-center justify-center"
+ style="background: var(--bg-muted); color: var(--text-secondary);">${ICONS.x(15)}</button>
+ </div>
+ <p class="text-[12.5px] leading-relaxed mb-3" style="color: var(--text-secondary);">
+ ${escapeHtml(storageState.idbFallbackReason || 'IndexedDB를 열지 못해 기록 보호를 위해 자동 저장을 중지했습니다.')}
+ </p>
+ <div class="p-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 text-[11.5px] mb-4 space-y-1" style="color: var(--text-primary);">
+ <div class="font-bold text-amber-600 dark:text-amber-400">${hadHistory ? '표시 중인 사본은 이전 완료 시점의 예전 localStorage 사본입니다' : '현재 표시 중인 사본이 최신인지 확인할 수 없습니다'}</div>
+ <div style="color: var(--text-secondary);">현재 화면 작품 ${workCnt}개 · IndexedDB가 복구된 뒤 기록이 나뉘지 않도록 모든 자동 저장이 차단되었습니다.</div>
+ </div>
+ <div class="space-y-2">
+ <button type="button" id="idb-retry-btn"
+ class="w-full h-11 rounded-2xl text-[13px] font-bold transition active:scale-[0.98]"
+ style="background: var(--accent-solid); color: var(--accent-solid-fg);">
+ IndexedDB 다시 연결 시도
+ </button>
+ <button type="button" id="idb-export-btn"
+ class="w-full h-10 rounded-xl border text-[12.5px] font-bold inline-flex items-center justify-center gap-1.5"
+ style="background: var(--bg-elevated); border-color: var(--border-strong); color: var(--text-primary);">
+ ${ICONS.download(14)}<span>현재 보이는 사본 JSON으로 내보내기</span>
+ </button>
+ </div>
+ `);
+ document.getElementById('idb-close').onclick = closeModal;
+ const retryBtn = document.getElementById('idb-retry-btn');
+ let retrying = false;
+ retryBtn.onclick = async () => {
+ if (retrying) return;
+ retrying = true;
+ retryBtn.disabled = true;
+ retryBtn.style.opacity = '0.55';
+ retryBtn.textContent = 'IndexedDB 연결 확인 중...';
+ const ok = await retryIndexedDBRecovery();
+ if (!ok && retryBtn.isConnected) {
+ retrying = false;
+ retryBtn.disabled = false;
+ retryBtn.style.opacity = '1';
+ retryBtn.textContent = 'IndexedDB 다시 연결 시도';
+ }
+ };
+ document.getElementById('idb-export-btn').onclick = async () => {
+ await exportBackupWithVerification(appData, {
+ action: 'download',
+ prefix: 'lorelink_idb_fallback_copy',
+ successMessage: '현재 사본을 JSON 파일로 내려받았습니다',
+ onBack: () => openIdbUnavailableModal()
+ });
+ };
  }
 
  function openTabConflictModal() {
@@ -12293,7 +12814,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
 
  async function handleExternalSyncPing(remoteRev) {
- if (isCorruptedLocked()) return;
+ if (isStorageWriteLocked()) return;
  if (typeof remoteRev === 'number' && remoteRev <= storageState.revision) return;
 
  const hasOpenModal = document.getElementById('modal-overlay')?.classList.contains('open') ||
@@ -12346,12 +12867,12 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  // LL-07 + Fix 1: 화면 숨김/페이지 이탈 보조 flush (손상 보호 잠금 중에는 절대 일반 저장 시도 금지)
  document.addEventListener('visibilitychange', () => {
- if (document.visibilityState === 'hidden' && !isCorruptedLocked() && (storageState.dirty || AutosaveScheduler.hasPending())) {
+ if (document.visibilityState === 'hidden' && !isStorageWriteLocked() && (storageState.dirty || AutosaveScheduler.hasPending())) {
  AutosaveScheduler.flush({ silent: true });
  }
  });
  window.addEventListener('pagehide', () => {
- if (!isCorruptedLocked() && (storageState.dirty || AutosaveScheduler.hasPending())) {
+ if (!isStorageWriteLocked() && (storageState.dirty || AutosaveScheduler.hasPending())) {
  AutosaveScheduler.flush({ silent: true });
  }
  });
@@ -12366,11 +12887,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  17. 오프라인 실행 · 선택형 PWA 서비스 워커 · 오리진 안내 (LL-39, LL-44)
  ========================================================================= */
  const AppOfflineManager = {
- APP_VERSION: 'r11-20261211',
- RELEASE_ID: 'r11-20261211',
- MANIFEST_PATH: './manifest.r11-20261211.json',
+ APP_VERSION: 'r12-20261213',
+ RELEASE_ID: 'r12-20261213',
+ MANIFEST_PATH: './manifest.r12-20261213.json',
  SHELL_CACHE_PREFIX: 'lorelink-shell-',
- SHELL_CACHE_NAME: 'lorelink-shell-r11-20261211',
+ SHELL_CACHE_NAME: 'lorelink-shell-r12-20261213',
  online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
  swStatus: 'single-file', // 'single-file' | 'registering' | 'active' | 'update-ready' | 'not-ready' | 'unsupported'
  swRegistration: null,
@@ -12422,21 +12943,52 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  },
 
- async hasValidShellCache() {
- if (typeof caches === 'undefined' || typeof caches.open !== 'function') return false;
+ // LL-2: 활성 서비스 워커에 현재 릴리스 셸의 메타/SHA-256 검증 결과를 직접 질의
+ async queryActiveWorkerShellStatus(worker) {
+ if (!worker || typeof worker.postMessage !== 'function' || typeof MessageChannel === 'undefined') {
+ return { ok: false, reason: 'no_worker' };
+ }
+ return await new Promise((resolve) => {
+ let done = false;
+ const channel = new MessageChannel();
+ const finish = (result) => {
+ if (done) return;
+ done = true;
+ clearTimeout(timer);
+ try { channel.port1.onmessage = null; channel.port1.close(); } catch (_) {}
+ resolve(result);
+ };
+ const timer = setTimeout(() => finish({ ok: false, reason: 'timeout' }), 2500);
+ channel.port1.onmessage = (ev) => {
+ const data = ev?.data;
+ if (!data || data.type !== 'SHELL_STATUS_RESULT') {
+ finish({ ok: false, reason: 'invalid_reply' });
+ return;
+ }
+ const matchesRelease = data.releaseId === this.RELEASE_ID && data.cacheName === this.SHELL_CACHE_NAME;
+ finish({
+ ok: Boolean(data.ok && matchesRelease),
+ releaseId: data.releaseId || null,
+ cacheName: data.cacheName || null,
+ reason: data.ok ? (matchesRelease ? 'verified' : 'release_mismatch') : 'invalid_or_missing'
+ });
+ };
  try {
- if (typeof caches.has === 'function') {
- if (!(await caches.has(this.SHELL_CACHE_NAME))) return false;
- } else if (typeof caches.keys === 'function') {
- const keys = await caches.keys();
- if (!keys.includes(this.SHELL_CACHE_NAME)) return false;
- }
- const cache = await caches.open(this.SHELL_CACHE_NAME);
- const hit = await cache.match('./index.html');
- return Boolean(hit && hit.ok);
+ worker.postMessage({ type: 'CHECK_SHELL_STATUS' }, [channel.port2]);
  } catch (_) {
- return false;
+ finish({ ok: false, reason: 'post_failed' });
  }
+ });
+ },
+
+ async hasValidShellCache(reg = this.swRegistration) {
+ const controller = (typeof navigator !== 'undefined' && navigator.serviceWorker)
+ ? navigator.serviceWorker.controller
+ : null;
+ if (!controller) return false;
+ const targetWorker = (reg && reg.active && reg.active === controller) ? reg.active : controller;
+ const status = await this.queryActiveWorkerShellStatus(targetWorker);
+ return Boolean(status && status.ok);
  },
 
  async syncRegistrationStatus(reg) {
@@ -12454,7 +13006,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const isActivated = Boolean(activeWorker && activeWorker.state === 'activated');
  const isControlled = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
  if (isActivated && isControlled) {
- const cachedOk = await this.hasValidShellCache();
+ const cachedOk = await this.hasValidShellCache(reg);
  if (reg.waiting || this.externalControllerChanged) {
  this.swStatus = 'update-ready';
  } else {
@@ -12491,6 +13043,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  window.addEventListener('online', () => {
  this.online = true;
  this.refreshSettingsRuntimeUI();
+ if (this.swRegistration) this.syncRegistrationStatus(this.swRegistration);
  showToast('온라인으로 연결되었습니다');
  });
  window.addEventListener('offline', () => {
@@ -12576,7 +13129,14 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  return { ok: false, reason };
  };
 
- // 1) 손상 잠금 상태면 즉시 중단
+ // 1) 손상 잠금 또는 IndexedDB 일시 장애 보호 상태면 즉시 중단
+ if (isIdbFallbackLocked()) {
+ return abortUpdate(
+ 'idb_unavailable',
+ 'IndexedDB 일시 장애 보호 중에는 업데이트할 수 없습니다. 재연결 또는 JSON 백업을 먼저 진행해 주세요.',
+ openIdbUnavailableModal
+ );
+ }
  if (isCorruptedLocked()) {
  return abortUpdate(
  'corrupted_lock',
@@ -12683,6 +13243,14 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (settled) return;
 
  // 활성화 완료 시점 동기 재검사 (검사 통과 ~ reloadOnce() 사이 비동기 대기 없음)
+ if (isIdbFallbackLocked()) {
+ finishFail(
+ 'idb_unavailable',
+ 'IndexedDB 일시 장애 보호 상태가 감지되어 새로고침을 중단했습니다. 재연결 또는 JSON 백업을 먼저 진행해 주세요.',
+ { openModalFn: openIdbUnavailableModal, activated: true }
+ );
+ return;
+ }
  if (isCorruptedLocked()) {
  finishFail(
  'corrupted_lock',
@@ -12755,6 +13323,10 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  renderHome();
  NavHistory.init('home', null);
  setTimeout(() => openCorruptedDataModal(), 120);
+ } else if (isIdbFallbackLocked()) {
+ renderHome();
+ NavHistory.init('home', null);
+ setTimeout(() => openIdbUnavailableModal(), 120);
  } else if (storageState.status === 'access_denied') {
  renderHome();
  NavHistory.init('home', null);
