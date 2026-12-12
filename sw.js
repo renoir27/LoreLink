@@ -1,17 +1,18 @@
-/* LoreLink Release-Isolated Offline App-Shell Service Worker (r11-20261211)
- * - 릴리스별 전용 캐시(lorelink-shell-r11-20261211)만 사용하며 사용자 데이터(IndexedDB / localStorage)는 절대 삭제하지 않습니다.
- * - 앱 셸(./index.html)과 명시된 선택 자산은 배포 시 확정된 릴리스 ID와 SHA-256 해시로 검증하고 설치 단계에서만 기록합니다.
- * - 탐색 중 캐시 쓰기와 정적 자산 백그라운드 덮어쓰기를 제거하여 지연된 이전 응답이 최신 캐시를 오염시키는 경로를 차단합니다.
+/* LoreLink Release-Isolated Offline App-Shell Service Worker (r12-20261213)
+ * - 릴리스별 전용 캐시(lorelink-shell-r12-20261213)만 사용하며 사용자 데이터(IndexedDB / localStorage)는 절대 삭제하지 않습니다.
+ * - 앱 셸(./index.html)과 명시된 선택 자산은 배포 시 확정된 릴리스 ID와 SHA-256 해시로 검증합니다.
+ * - 정규 키(./index.html)가 비었거나 무효인 경우에만 현재 릴리스 ID와 SHA-256이 모두 일치하는 온라인 응답으로 안전 복구합니다(LL-2).
+ * - 활성 워커는 CHECK_SHELL_STATUS 메시지에 실제 해시 검증 결과를 반환하여 설정 화면의 오프라인 준비 상태와 일치시킵니다.
  */
-const RELEASE_NUM = 11;
-const RELEASE_ID = 'r11-20261211';
+const RELEASE_NUM = 12;
+const RELEASE_ID = 'r12-20261213';
 const CACHE_PREFIX = 'lorelink-shell-';
-const CACHE_NAME = 'lorelink-shell-r11-20261211';
+const CACHE_NAME = 'lorelink-shell-r12-20261213';
 const SHELL_CACHE_KEY = './index.html';
-const EXPECTED_SHELL_SHA256 = 'd646662469bba6d74f302b8bdd562b32bcc66e5cf143f36990d13b0f8fcf64fb';
+const EXPECTED_SHELL_SHA256 = 'f3a43241da52aad06afc141e4e176c9ba164e79297f5ec967811ad7b6e9b1a2b';
 
 const OPTIONAL_ASSETS = Object.freeze({
-  './manifest.r11-20261211.json': Object.freeze({
+  './manifest.r12-20261213.json': Object.freeze({
     sha256: '57d53b7ba8a84dd563efc0b274b107ce5d8d211e54cc39ba9198b90be50d8f7f',
     contentTypes: Object.freeze(['application/manifest+json', 'application/json'])
   }),
@@ -187,6 +188,23 @@ async function matchCurrentReleaseShell() {
   return null;
 }
 
+// LL-2: 정규 키가 비었거나 기존 항목이 무효인 경우에만 검증 통과한 현재 릴리스 HTML로 복구 저장
+async function recoverCurrentReleaseShellIfNeeded(verifiedRes) {
+  try {
+    const existingValid = await matchCurrentReleaseShell();
+    if (existingValid) return true;
+    // 방어적으로 한 번 더 현재 릴리스 ID와 SHA-256 일치 확인
+    if (!(await isValidReleaseHtmlResponse(verifiedRes))) return false;
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(SHELL_CACHE_KEY, verifiedRes.clone());
+    const confirmed = await matchCurrentReleaseShell();
+    return Boolean(confirmed);
+  } catch (err) {
+    console.error(`[LoreLink SW] Shell cache recovery failed for "${CACHE_NAME}":`, err);
+    return false;
+  }
+}
+
 function createOfflineFallbackResponse() {
   const html = `<!DOCTYPE html>
 <html lang="ko">
@@ -284,8 +302,43 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+  if (!event || !event.data) return;
+  if (event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+    return;
+  }
+  if (event.data.type === 'CHECK_SHELL_STATUS') {
+    const replyPort = event.ports && event.ports[0];
+    const respond = (payload) => {
+      try {
+        if (replyPort && typeof replyPort.postMessage === 'function') {
+          replyPort.postMessage(payload);
+        } else if (event.source && typeof event.source.postMessage === 'function') {
+          event.source.postMessage(payload);
+        }
+      } catch (_) {}
+    };
+    const task = (async () => {
+      try {
+        const validShell = await matchCurrentReleaseShell();
+        respond({
+          type: 'SHELL_STATUS_RESULT',
+          ok: Boolean(validShell),
+          releaseId: RELEASE_ID,
+          cacheName: CACHE_NAME
+        });
+      } catch (_) {
+        respond({
+          type: 'SHELL_STATUS_RESULT',
+          ok: false,
+          releaseId: RELEASE_ID,
+          cacheName: CACHE_NAME
+        });
+      }
+    })();
+    if (typeof event.waitUntil === 'function') {
+      event.waitUntil(task);
+    }
   }
 });
 
@@ -298,7 +351,9 @@ self.addEventListener('fetch', (event) => {
   // 외부 오리진(표지 검색 API, 원격 이미지, 외부 폰트 CDN 등)은 캐시 간섭 없이 통과
   if (reqUrl.origin !== scopeUrl.origin) return;
 
-  // 1) 등록 범위의 루트 및 index.html 탐색: 현재 릴리스 검증 통과 시 온라인 응답 전달, 아니면 현재 릴리스 캐시 폴백 (탐색 중 캐시 쓰기 없음)
+  // 1) 등록 범위의 루트 및 index.html 탐색:
+  //    - 현재 릴리스 검증 통과 시 온라인 응답 전달 + 정규 키가 비었거나 무효면 안전 복구(쓰기 실패해도 온라인 열기 허용)
+  //    - 불일치·오류·오프라인 시 현재 릴리스 캐시 폴백, 캐시도 없으면 503 안내 반환
   if (isAllowedShellPathname(reqUrl.pathname, scopeUrl)) {
     event.respondWith((async () => {
       try {
@@ -311,6 +366,11 @@ self.addEventListener('fetch', (event) => {
         });
         const res = await fetch(netReq);
         if (await isValidReleaseHtmlResponse(res)) {
+          let recoverCopy = null;
+          try { recoverCopy = res.clone(); } catch (_) {}
+          if (recoverCopy) {
+            await recoverCurrentReleaseShellIfNeeded(recoverCopy);
+          }
           return res;
         }
       } catch (_) {}
