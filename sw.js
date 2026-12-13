@@ -1,32 +1,20 @@
-/* LoreLink Release-Isolated Offline App-Shell Service Worker (r12-20261213)
- * - 릴리스별 전용 캐시(lorelink-shell-r12-20261213)만 사용하며 사용자 데이터(IndexedDB / localStorage)는 절대 삭제하지 않습니다.
+/* LoreLink Release-Isolated Offline App-Shell Service Worker (r13-20261213)
+ * - 릴리스별 전용 캐시(lorelink-shell-r13-20261213)만 사용하며 사용자 데이터(IndexedDB / localStorage)는 절대 삭제하지 않습니다.
  * - 앱 셸(./index.html)과 명시된 선택 자산은 배포 시 확정된 릴리스 ID와 SHA-256 해시로 검증합니다.
  * - 정규 키(./index.html)가 비었거나 무효인 경우에만 현재 릴리스 ID와 SHA-256이 모두 일치하는 온라인 응답으로 안전 복구합니다(LL-2).
  * - 활성 워커는 CHECK_SHELL_STATUS 메시지에 실제 해시 검증 결과를 반환하여 설정 화면의 오프라인 준비 상태와 일치시킵니다.
  */
-const RELEASE_NUM = 12;
-const RELEASE_ID = 'r12-20261213';
+const RELEASE_NUM = 13;
+const RELEASE_ID = 'r13-20261213';
 const CACHE_PREFIX = 'lorelink-shell-';
-const CACHE_NAME = 'lorelink-shell-r12-20261213';
+const CACHE_NAME = 'lorelink-shell-r13-20261213';
 const SHELL_CACHE_KEY = './index.html';
-const EXPECTED_SHELL_SHA256 = 'f3a43241da52aad06afc141e4e176c9ba164e79297f5ec967811ad7b6e9b1a2b';
+const EXPECTED_SHELL_SHA256 = 'ee33cd777ab235f6535d61b044d23344c88b5ae7e4a435671fd43efa01aa2281';
 
 const OPTIONAL_ASSETS = Object.freeze({
-  './manifest.r12-20261213.json': Object.freeze({
-    sha256: '57d53b7ba8a84dd563efc0b274b107ce5d8d211e54cc39ba9198b90be50d8f7f',
+  './manifest.r13-20261213.json': Object.freeze({
+    sha256: '99b87d217a314356c2af65226148cf10a3693fe70afcbdd556798291e553bb0a',
     contentTypes: Object.freeze(['application/manifest+json', 'application/json'])
-  }),
-  './icon-180.png': Object.freeze({
-    sha256: 'b5e1ae0b77aebf3ead044e6fe58a2597c1e834fb49cf94b5727e9233a1069a92',
-    contentTypes: Object.freeze(['image/png'])
-  }),
-  './icon-192.png': Object.freeze({
-    sha256: '63f62038deb2ea04a8b7502ed2be60c1eb62d7296ef95f560983b5e34dddc651',
-    contentTypes: Object.freeze(['image/png'])
-  }),
-  './icon-512.png': Object.freeze({
-    sha256: '834a81b5a4ded8b3e45810495b8c79c850a9be7f4905063ae9dd9c4925ce45f0',
-    contentTypes: Object.freeze(['image/png'])
   })
 });
 
