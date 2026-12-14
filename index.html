@@ -7,7 +7,7 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
  <meta name="apple-mobile-web-app-title" content="LoreLink" />
- <meta name="lorelink-release" content="r13-20261213" />
+ <meta name="lorelink-release" content="r14-20261214" />
  <title>LoreLink — 나만의 서재 & 인물관계도</title>
  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
  <style id="lorelink-tw-static">
@@ -2069,6 +2069,41 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  }
 
+ // 부분 백업 무결성 메타데이터(backupIntegrity) 파싱·정화 (구버전 v4 백업은 필드 부재 시 정상 호환)
+ const sanitizedMissingImages = [];
+ let isPartialBackup = false;
+ let partialMissingCount = 0;
+ if (isPlainObject(cloned.backupIntegrity)) {
+ const bi = cloned.backupIntegrity;
+ if (Array.isArray(bi.missingImages)) {
+ for (const item of bi.missingImages.slice(0, 500)) {
+ if (!isPlainObject(item)) continue;
+ sanitizedMissingImages.push({
+ scope: item.scope === 'trashed' ? 'trashed' : 'work',
+ workId: typeof item.workId === 'string' ? item.workId.slice(0, 100) : '',
+ workTitle: typeof item.workTitle === 'string' && item.workTitle.trim() ? item.workTitle.trim().slice(0, 120) : '제목 없음',
+ field: item.field === 'avatar' ? 'avatar' : 'coverImage',
+ ...(typeof item.nodeId === 'string' && item.nodeId ? { nodeId: item.nodeId.slice(0, 100) } : {}),
+ ...(typeof item.nodeName === 'string' && item.nodeName.trim() ? { nodeName: item.nodeName.trim().slice(0, 80) } : {}),
+ reason: item.reason === 'convert_failed' ? 'convert_failed' : 'missing_blob'
+ });
+ }
+ }
+ const declaredMissing = (typeof bi.missingImageCount === 'number' && Number.isFinite(bi.missingImageCount) && bi.missingImageCount > 0)
+ ? Math.floor(bi.missingImageCount)
+ : 0;
+ isPartialBackup = Boolean(bi.partial === true || bi.complete === false || declaredMissing > 0 || sanitizedMissingImages.length > 0);
+ partialMissingCount = isPartialBackup ? Math.max(declaredMissing, sanitizedMissingImages.length) : 0;
+ if (isPartialBackup) {
+ warnings.push(`부분 백업입니다: 내보내기 당시 로컬 이미지 ${partialMissingCount > 0 ? `${partialMissingCount}건` : '일부'}이(가) 누락되어 있습니다.`);
+ }
+ }
+ const partialBackupInfo = {
+ isPartial: isPartialBackup,
+ missingCount: partialMissingCount,
+ missingImages: sanitizedMissingImages
+ };
+
  const candidate = {
  ...cloned,
  version: Number(cloned.version || 4),
@@ -2082,6 +2117,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  works: cleanWorks,
  trashedWorks: cleanTrashedWorks
  };
+ delete candidate.backupIntegrity;
+ delete candidate.exportSchema;
+ delete candidate.exportedAt;
 
  const normalized = normalizeAppData(candidate);
  const summary = {
@@ -2090,7 +2128,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  edgeCount: totalEdges,
  logCount: totalLogs,
  trashedCount: normalized.trashedWorks.length,
- droppedTrashCount: trashIssues.length
+ droppedTrashCount: trashIssues.length,
+ isPartialBackup,
+ missingImageCount: partialMissingCount
  };
 
  if (strictTrash && trashIssues.length > 0) {
@@ -2100,6 +2140,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  warnings,
  trashIssues,
  hasTrashIssues: true,
+ partialBackupInfo,
  partialNormalized: normalized,
  summary
  };
@@ -2111,12 +2152,16 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  warnings,
  trashIssues,
  hasTrashIssues: trashIssues.length > 0,
+ partialBackupInfo,
  normalized,
  summary
  };
  }
 
  function normalizeAppData(parsed) {
+ delete parsed.backupIntegrity;
+ delete parsed.exportSchema;
+ delete parsed.exportedAt;
  parsed.customMediaTypes = Array.isArray(parsed.customMediaTypes)
  ? [...new Set(parsed.customMediaTypes.filter(m => typeof m === 'string' && m.trim()).map(m => m.trim()))]
  : [];
@@ -3692,6 +3737,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  // 포터블 v4 호환 백업 직렬화 + 누락 이미지 정밀 검증 (LL-06 + Fix 3)
  async function buildExportableBackupBundle(sourceData = appData) {
  const cloned = JSON.parse(JSON.stringify(sourceData));
+ delete cloned.backupIntegrity;
  cloned.version = 4;
  cloned.exportSchema = 'lorelink-v4-portable';
  cloned.exportedAt = new Date().toISOString();
@@ -3774,11 +3820,30 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  await processWorkList(cloned.works, 'work');
  await processWorkList(cloned.trashedWorks, 'trashed');
 
+ const portableMissingImages = missingImages.map(item => ({
+ scope: item.scope === 'trashed' ? 'trashed' : 'work',
+ workId: String(item.workId || ''),
+ workTitle: String(item.workTitle || '제목 없음'),
+ field: item.field === 'avatar' ? 'avatar' : 'coverImage',
+ ...(item.nodeId ? { nodeId: String(item.nodeId) } : {}),
+ ...(item.nodeName ? { nodeName: String(item.nodeName) } : {}),
+ reason: item.reason === 'convert_failed' ? 'convert_failed' : 'missing_blob'
+ }));
+
+ cloned.backupIntegrity = {
+ partial: portableMissingImages.length > 0,
+ complete: portableMissingImages.length === 0,
+ missingImageCount: portableMissingImages.length,
+ serializedImageCount,
+ externalLinkCount,
+ missingImages: portableMissingImages
+ };
+
  return {
  data: cloned,
- complete: missingImages.length === 0,
- missingImages,
- missingCount: missingImages.length,
+ complete: portableMissingImages.length === 0,
+ missingImages: portableMissingImages,
+ missingCount: portableMissingImages.length,
  serializedImageCount,
  externalLinkCount
  };
@@ -9569,7 +9634,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const { workCount, nodeCount, edgeCount, logCount, trashedCount = 0 } = check.summary;
  const trashIssues = Array.isArray(check.trashIssues) ? check.trashIssues : [];
  const hasTrashIssues = trashIssues.length > 0;
- const nonTrashWarnings = (check.warnings || []).filter(w => !w.startsWith('휴지통'));
+ const partialBackupInfo = check.partialBackupInfo || { isPartial: false, missingCount: 0, missingImages: [] };
+ const isPartialImport = Boolean(partialBackupInfo.isPartial);
+ const partialMissingImages = Array.isArray(partialBackupInfo.missingImages) ? partialBackupInfo.missingImages : [];
+ const partialMissingCount = isPartialImport ? Math.max(Number(partialBackupInfo.missingCount) || 0, partialMissingImages.length) : 0;
+ const nonTrashWarnings = (check.warnings || []).filter(w => !w.startsWith('휴지통') && !w.startsWith('부분 백업'));
  const snapMissingCount = preparedSnap?.bundle?.missingCount || 0;
  const snapReady = Boolean(preparedSnap && preparedSnap.record);
 
@@ -9596,12 +9665,30 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  <div class="text-[10.5px] font-semibold" style="color: var(--text-muted);">현재 기록 (교체 대상 · r${confirmedRev})</div>
  <div class="font-bold mt-1">작품 ${curWorkCount}개 · 인물 ${curNodeCount}명</div>
  </div>
- <div class="p-3 rounded-2xl border" style="background: var(--bg-subtle); border-color: var(--border-strong);">
- <div class="text-[10.5px] font-semibold" style="color: var(--text-muted);">불러올 백업</div>
+ <div class="p-3 rounded-2xl border" style="background: var(--bg-subtle); border-color: ${isPartialImport ? 'rgba(245, 158, 11, 0.45)' : 'var(--border-strong)'};">
+ <div class="text-[10.5px] font-semibold" style="color: ${isPartialImport ? '#D97706' : 'var(--text-muted)'};">${isPartialImport ? '불러올 백업 (부분 백업)' : '불러올 백업'}</div>
  <div class="font-bold mt-1">작품 ${workCount}개 · 인물 ${nodeCount}명</div>
  <div class="text-[10.5px] mt-0.5" style="color: var(--text-secondary);">관계 ${edgeCount}개 · 로그 ${logCount}개${trashedCount > 0 ? ` · 휴지통 ${trashedCount}개` : ''}</div>
+ ${isPartialImport ? `<div class="text-[10.5px] font-semibold text-amber-600 dark:text-amber-400 mt-0.5">누락 이미지 ${partialMissingCount > 0 ? `${partialMissingCount}건` : '있음'}</div>` : ''}
  </div>
  </div>
+
+ ${isPartialImport ? `
+ <div class="p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-[11.5px] space-y-2">
+ <div class="font-bold text-amber-600 dark:text-amber-400">부분 백업 감지 · 이미지 ${partialMissingCount > 0 ? `${partialMissingCount}건` : '일부'} 누락</div>
+ <div style="color: var(--text-secondary);">내보내기 시점에 로컬 이미지가 누락된 백업입니다. 그대로 복구하면 해당 작품 표지·인물 초상화가 빈 상태로 교체됩니다.</div>
+ ${partialMissingImages.length ? `
+ <div class="space-y-1 max-h-28 overflow-y-auto" style="color: var(--text-primary);">
+ ${partialMissingImages.slice(0, 6).map(item => `<div>• ${escapeHtml(formatMissingImageLocation(item))}</div>`).join('')}
+ ${partialMissingImages.length > 6 ? `<div class="opacity-75">외 ${partialMissingImages.length - 6}건 더 있음</div>` : ''}
+ </div>
+ ` : ''}
+ <label class="flex items-start gap-2 pt-1.5 border-t cursor-pointer select-none" style="border-color: rgba(245, 158, 11, 0.25);">
+ <input id="imp-confirm-partial-ack" type="checkbox" class="mt-0.5 shrink-0" />
+ <span class="text-[11.5px] font-semibold leading-snug" style="color: var(--text-primary);">이미지 ${partialMissingCount > 0 ? `${partialMissingCount}건` : '일부'}이(가) 누락된 부분 백업임을 확인했으며, 복구를 계속 진행합니다.</span>
+ </label>
+ </div>
+ ` : ''}
 
  ${hasTrashIssues ? `
  <div class="p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-[11.5px] space-y-2">
@@ -9688,22 +9775,28 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const closeBtn = document.getElementById('imp-confirm-close');
  const exportFirstBtn = document.getElementById('imp-export-current-first');
  const trashAckBox = document.getElementById('imp-confirm-trash-ack');
+ const partialAckBox = document.getElementById('imp-confirm-partial-ack');
  const defaultApplyLabel = allowWithoutSnapshot ? '스냅샷 없이 교체 계속' : '전체 교체 및 복구';
 
  const syncApplyButtonState = () => {
  if (!isModalSessionActive(confirmModalSession) || !applyBtn) return;
  const waitingTrashAck = hasTrashIssues && !(trashAckBox && trashAckBox.checked);
- applyBtn.disabled = applyInProgress || waitingTrashAck;
+ const waitingPartialAck = isPartialImport && !(partialAckBox && partialAckBox.checked);
+ applyBtn.disabled = applyInProgress || waitingTrashAck || waitingPartialAck;
  applyBtn.style.opacity = applyBtn.disabled ? '0.55' : '1';
  applyBtn.textContent = applyInProgress ? '복구 저장 중...' : defaultApplyLabel;
  if (cancelBtn) cancelBtn.disabled = applyInProgress;
  if (closeBtn) closeBtn.disabled = applyInProgress;
  if (exportFirstBtn) exportFirstBtn.disabled = applyInProgress;
  if (trashAckBox) trashAckBox.disabled = applyInProgress;
+ if (partialAckBox) partialAckBox.disabled = applyInProgress;
  };
 
  if (trashAckBox) {
  trashAckBox.onchange = syncApplyButtonState;
+ }
+ if (partialAckBox) {
+ partialAckBox.onchange = syncApplyButtonState;
  }
  syncApplyButtonState();
 
@@ -9724,6 +9817,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  // LL-4: 첫 줄부터 진행 중 상태로 중복 실행을 차단하고, 독립 데이터 사본을 저장 성공 시에만 전역 appData에 반영
  applyBtn.onclick = async () => {
  if (applyInProgress) return;
+ if (isPartialImport && !(partialAckBox && partialAckBox.checked)) {
+ showToast('부분 백업(이미지 누락) 안내에 동의해 주세요', null, { isError: true });
+ partialAckBox?.focus();
+ return;
+ }
  if (hasTrashIssues && !(trashAckBox && trashAckBox.checked)) {
  showToast('제외되는 휴지통 항목 안내에 동의해 주세요', null, { isError: true });
  trashAckBox?.focus();
@@ -9803,7 +9901,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  } else {
  renderHome();
  }
- showToast(`백업 복구 완료 (작품 ${workCount}개${trashedCount > 0 ? ` · 휴지통 ${trashedCount}개` : ''})`);
+ showToast(isPartialImport ? `부분 백업 복구 완료 (작품 ${workCount}개 · 누락 이미지 ${partialMissingCount > 0 ? `${partialMissingCount}건` : '일부'} 제외)` : `백업 복구 완료 (작품 ${workCount}개${trashedCount > 0 ? ` · 휴지통 ${trashedCount}개` : ''})`);
  };
  }
 
@@ -12885,11 +12983,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  17. 오프라인 실행 · 선택형 PWA 서비스 워커 · 오리진 안내 (LL-39, LL-44)
  ========================================================================= */
  const AppOfflineManager = {
- APP_VERSION: 'r13-20261213',
- RELEASE_ID: 'r13-20261213',
- MANIFEST_PATH: './manifest.r13-20261213.json',
+ APP_VERSION: 'r14-20261214',
+ RELEASE_ID: 'r14-20261214',
+ MANIFEST_PATH: './manifest.r14-20261214.json',
  SHELL_CACHE_PREFIX: 'lorelink-shell-',
- SHELL_CACHE_NAME: 'lorelink-shell-r13-20261213',
+ SHELL_CACHE_NAME: 'lorelink-shell-r14-20261214',
  online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
  swStatus: 'single-file', // 'single-file' | 'registering' | 'active' | 'update-ready' | 'not-ready' | 'unsupported'
  swRegistration: null,
