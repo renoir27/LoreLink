@@ -7,7 +7,7 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
  <meta name="apple-mobile-web-app-title" content="LoreLink" />
- <meta name="lorelink-release" content="r16-20261219" />
+ <meta name="lorelink-release" content="r17-20261219" />
  <title>LoreLink — 나만의 서재 & 인물관계도</title>
  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -51,7 +51,7 @@ img, video { max-width: 100%; height: auto; }
 .flex { display: flex; }
 .grid { display: grid; }
 .inline-flex { display: inline-flex; }
-.hidden { display: none; }
+.hidden { display: none !important; }
 .absolute { position: absolute; }
 .fixed { position: fixed; }
 .relative { position: relative; }
@@ -898,6 +898,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  @keyframes lorelinkSpin {
  to { transform: rotate(360deg); }
+ }
+ .auth-gate-shell.hidden {
+ display: none !important;
  }
  .auth-gate-shell {
  min-height: 100dvh;
@@ -4577,7 +4580,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  applyTheme(true);
  if (isStorageWriteLocked()) {
  persistData({ silent: true });
- showToast(isIdbFallbackLocked() ? 'IndexedDB 장애 보호 중에는 테마 설정을 저장하지 않습니다' : '손상 보호 잠금 중에는 테마 설정을 저장하지 않습니다', null, { isError: true });
+ showToast('로그인 후 테마 설정을 저장할 수 있습니다', null, { isError: true });
  return;
  }
  persistData();
@@ -5055,7 +5058,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  async moveWorkByStep(workId, delta, options = {}) {
  if (isStorageWriteLocked()) {
- showToast(isIdbFallbackLocked() ? 'IndexedDB 장애 보호 중에는 서재 순서를 변경할 수 없습니다' : '손상 보호 잠금 중에는 서재 순서를 변경할 수 없습니다', null, { isError: true });
+ showToast('로그인 후 서재 순서를 변경할 수 있습니다', null, { isError: true });
  return false;
  }
  const filtered = this.getFilteredWorks();
@@ -5088,7 +5091,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (this.getFilteredWorks().length < 2) return;
  if (isStorageWriteLocked()) {
  if (uiState.shelfReorderMode) {
- showToast(isIdbFallbackLocked() ? 'IndexedDB 장애 보호 중에는 서재 순서를 변경할 수 없습니다' : '손상 보호 잠금 중에는 서재 순서를 변경할 수 없습니다', null, { isError: true });
+ showToast('로그인 후 서재 순서를 변경할 수 있습니다', null, { isError: true });
  }
  return;
  }
@@ -12011,7 +12014,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  ShelfReorderManager.cancelDrag(true);
  const next = forceVal !== null ? Boolean(forceVal) : !uiState.shelfReorderMode;
  if (next && isStorageWriteLocked()) {
- showToast(isIdbFallbackLocked() ? 'IndexedDB 장애 보호 중에는 서재 순서를 변경할 수 없습니다' : '손상 보호 잠금 중에는 서재 순서를 변경할 수 없습니다', null, { isError: true });
+ showToast('로그인 후 서재 순서를 변경할 수 있습니다', null, { isError: true });
  return;
  }
  uiState.shelfReorderMode = next;
@@ -12596,11 +12599,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  17. 오프라인 실행 · 선택형 PWA 서비스 워커 · 오리진 안내 (LL-39, LL-44)
  ========================================================================= */
  const AppOfflineManager = {
- APP_VERSION: 'r16-20261219',
- RELEASE_ID: 'r16-20261219',
- MANIFEST_PATH: './manifest.r16-20261219.json',
+ APP_VERSION: 'r17-20261219',
+ RELEASE_ID: 'r17-20261219',
+ MANIFEST_PATH: './manifest.r17-20261219.json',
  SHELL_CACHE_PREFIX: 'lorelink-shell-',
- SHELL_CACHE_NAME: 'lorelink-shell-r16-20261219',
+ SHELL_CACHE_NAME: 'lorelink-shell-r17-20261219',
  online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
  swStatus: 'single-file', // 'single-file' | 'registering' | 'active' | 'update-ready' | 'not-ready' | 'unsupported'
  swRegistration: null,
@@ -13039,7 +13042,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  if (home) home.classList.add('hidden');
  if (canvas) canvas.classList.add('hidden');
- if (gate) gate.classList.remove('hidden');
+ if (gate) {
+ gate.hidden = false;
+ gate.style.display = 'flex';
+ gate.classList.remove('hidden');
+ }
 
  if (mode === 'loading') {
  if (loadingBox) loadingBox.classList.remove('hidden');
@@ -13063,7 +13070,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  function hideAuthGateAndShowApp() {
  const gate = document.getElementById('auth-gate-view');
  const home = document.getElementById('home-view');
- if (gate) gate.classList.add('hidden');
+ if (gate) {
+ gate.classList.add('hidden');
+ gate.hidden = true;
+ gate.style.display = 'none';
+ }
  if (home) home.classList.remove('hidden');
  }
 
@@ -13203,6 +13214,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  authState.app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
  authState.auth = firebase.auth();
  authState.db = firebase.firestore();
+ try {
+ authState.db.settings({ experimentalAutoDetectLongPolling: true });
+ } catch (_) {}
 
  // 리다이렉트 로그인 결과 확인 (오류가 있을 경우 로그인 화면에 표시)
  try {
@@ -13234,7 +13248,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  showAuthGate('loading', `${user.displayName || user.email || 'Google 계정'} 서재를 불러오는 중...`);
 
  try {
- const loaded = await StorageAdapter.initAndLoadForUser(user);
+ const loadPromise = StorageAdapter.initAndLoadForUser(user);
+ const timeoutPromise = new Promise((_, reject) =>
+ setTimeout(() => reject(new Error('CLOUD_LOAD_TIMEOUT: Firestore 응답이 15초 이상 지연되었습니다.')), 15000)
+ );
+ const loaded = await Promise.race([loadPromise, timeoutPromise]);
  if (curSeq !== authSessionSeq || authState.user?.uid !== user.uid) return;
 
  appData = loaded;
