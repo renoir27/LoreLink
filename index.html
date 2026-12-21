@@ -7,7 +7,7 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
  <meta name="apple-mobile-web-app-title" content="LoreLink" />
- <meta name="lorelink-release" content="r24-20261221" />
+ <meta name="lorelink-release" content="r25-20261221" />
  <title>LoreLink — 나만의 서재 & 인물관계도</title>
  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
  <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap" />
@@ -1589,7 +1589,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  starFill: (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
  help: (s = 14) => svgIcon('<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>', s),
  gripVertical: (s = 14) => svgIcon('<circle cx="9" cy="5" r="1" fill="currentColor"/><circle cx="9" cy="12" r="1" fill="currentColor"/><circle cx="9" cy="19" r="1" fill="currentColor"/><circle cx="15" cy="5" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="19" r="1" fill="currentColor"/>', s),
- arrowUpDown: (s = 14) => svgIcon('<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>', s)
+ arrowUpDown: (s = 14) => svgIcon('<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>', s),
+ moreVertical: (s = 14) => svgIcon('<circle cx="12" cy="5" r="1.45" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.45" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.45" fill="currentColor" stroke="none"/>', s)
  };
 
  /* =========================================================================
@@ -5942,14 +5943,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  aria-hidden="true">
  ${ICONS.gripVertical(13)}
  </span>
- ` : `
- <button type="button" data-edit-work="${item.id}"
- class="absolute top-1.5 right-1.5 z-10 w-7 h-7 rounded-full flex items-center justify-center border shadow-md backdrop-blur-md transition active:scale-90"
- style="background: color-mix(in srgb, var(--bg-elevated) 92%, transparent); border-color: var(--border-strong); color: var(--text-primary);"
- aria-label="${escapeHtml(item.title)} 정보 수정" title="작품 정보 수정">
- ${ICONS.settings(13)}
- </button>
- `}
+ ` : ''}
  </div>
  `;
  }).join('')}
@@ -5988,7 +5982,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  `;
  }
  return `
- <button type="button" data-open-canvas="${item.id}" data-shelf-caption="${item.id}" class="text-left min-w-0 focus:outline-none ${isDragged ? 'opacity-30' : ''}">
+ <div data-shelf-caption="${item.id}" class="flex items-start gap-0.5 min-w-0 ${isDragged ? 'opacity-30' : ''}">
+ <button type="button" data-open-canvas="${item.id}" class="flex-1 text-left min-w-0 focus:outline-none">
  <div class="flex items-center gap-1">
  ${item.status === '감상 중' ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>' : ''}
  <span class="text-[12.5px] font-bold truncate">${escapeHtml(item.title)}</span>
@@ -5998,6 +5993,13 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  ${item.status === '완독/완료' && item.rating ? `<span class="inline-flex items-center gap-0.5 text-amber-500 shrink-0">${ICONS.starFill(9)}<span>${item.rating}</span></span>` : ''}
  </div>
  </button>
+ <button type="button" data-edit-work="${item.id}"
+ class="-mr-1.5 w-6 h-7 rounded-lg shrink-0 flex items-center justify-center opacity-55 hover:opacity-100 transition active:scale-90 hover:bg-black/5 dark:hover:bg-white/10"
+ style="color: var(--text-secondary);"
+ aria-label="${escapeHtml(item.title)} 정보 수정" title="작품 정보 수정">
+ ${ICONS.moreVertical(14)}
+ </button>
+ </div>
  `;
  }).join('')}
  </div>
@@ -13913,11 +13915,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  17. 오프라인 실행 · 선택형 PWA 서비스 워커 · 오리진 안내 (LL-39, LL-44)
  ========================================================================= */
  const AppOfflineManager = {
- APP_VERSION: 'r24-20261221',
- RELEASE_ID: 'r24-20261221',
- MANIFEST_PATH: './manifest.r24-20261221.json',
+ APP_VERSION: 'r25-20261221',
+ RELEASE_ID: 'r25-20261221',
+ MANIFEST_PATH: './manifest.r25-20261221.json',
  SHELL_CACHE_PREFIX: 'lorelink-shell-',
- SHELL_CACHE_NAME: 'lorelink-shell-r24-20261221',
+ SHELL_CACHE_NAME: 'lorelink-shell-r25-20261221',
  online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
  swStatus: 'single-file', // 'single-file' | 'registering' | 'active' | 'update-ready' | 'not-ready' | 'unsupported'
  swRegistration: null,
