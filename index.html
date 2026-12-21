@@ -7,7 +7,7 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
  <meta name="apple-mobile-web-app-title" content="LoreLink" />
- <meta name="lorelink-release" content="r20-20261221" />
+ <meta name="lorelink-release" content="r21-20261221" />
  <title>LoreLink — 나만의 서재 & 인물관계도</title>
  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -724,7 +724,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  content: "";
  position: absolute;
  inset: 0 auto 0 0;
- width: 11px;
+ width: 7.2%;
  background: linear-gradient(90deg,
  rgba(255, 255, 255, 0.22) 0%,
  rgba(0, 0, 0, 0.26) 36%,
@@ -783,8 +783,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  content: "";
  position: absolute;
  inset: 0 auto 0 0;
- width: 14%;
- min-width: 11px;
+ width: 13.5%;
  background: rgba(0, 0, 0, 0.24);
  border-right: 1px solid rgba(255, 255, 255, 0.16);
  z-index: 4;
@@ -792,20 +791,22 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  border-radius: 4px 0 0 4px;
  }
 
- /* 표지 텍스트 인터랙티브 미리보기 & 드래그 가이드 */
+ /* 표지 컨테이너 쿼리(편집 미리보기·선반·대형 카드 1:1 비율 일치) & 무여백 드래그 가이드 */
+ .cover-cq-box {
+ container-type: inline-size;
+ }
  .cover-preview-size {
  width: 112px;
- aspect-ratio: 0.70 / 1;
  }
  .cover-text-draggable {
- border: 1px dashed rgba(255, 255, 255, 0.45);
- border-radius: 5px;
- padding: 2px 4px;
+ outline: 1px dashed rgba(255, 255, 255, 0.52);
+ outline-offset: 2px;
+ border-radius: 3px;
  }
  .cover-text-draggable-dark {
- border: 1px dashed rgba(15, 23, 42, 0.4);
- border-radius: 5px;
- padding: 2px 4px;
+ outline: 1px dashed rgba(15, 23, 42, 0.45);
+ outline-offset: 2px;
+ border-radius: 3px;
  }
  .cover-line-clamp-4 {
  overflow: hidden;
@@ -1560,6 +1561,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  maximize: (s = 13) => svgIcon('<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>', s),
  upload: (s = 14) => svgIcon('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>', s),
  copy: (s = 14) => svgIcon('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>', s),
+ clipboard: (s = 13) => svgIcon('<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>', s),
  download: (s = 14) => svgIcon('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>', s),
  rotateCcw: (s = 14) => svgIcon('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>', s),
  arrowRight: (s = 13) => svgIcon('<path d="M4 12h16"/><path d="m14 6 6 6-6 6"/>', s, 2),
@@ -4813,6 +4815,25 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  /* =========================================================================
  7. 매체별 실물 표지 비주얼 빌더
  ========================================================================= */
+ function getMediaDefaultAspect(media) {
+ if (media === '드라마') return '0.68 / 1';
+ if (media === '게임') return '0.74 / 1';
+ return '0.70 / 1';
+ }
+
+ function buildCoverSearchQuery(title, author, media) {
+ const t = String(title || '').trim();
+ const a = String(author || '').trim();
+ const m = String(media || '').trim();
+ if (!t) return '';
+ if (m === '책') return `${t}${a ? ' ' + a : ''} 책 표지`;
+ if (m === '만화') return `${t}${a ? ' ' + a : ''} 만화 표지`;
+ if (m === '드라마') return `${t} 드라마 포스터`;
+ if (m === '게임') return `${t} 게임 표지`;
+ if (!m || m === '기타') return `${t} 표지 이미지`;
+ return `${t} ${m} 표지`;
+ }
+
  function renderCoverArtHTML(work, variant = 'shelf') {
  const pal = getPalette(work.coverColor);
  const frameClass = getMediaFrameClass(work.media);
@@ -4822,21 +4843,21 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const isThumb = variant === 'thumb';
  const isPoster = variant === 'poster';
  const displayTitle = (work.title || '').trim() || '작품 제목';
+ const mediaAspect = getMediaDefaultAspect(work.media);
 
  const sizeClass =
- isPoster ? 'w-[150px] sm:w-[168px] aspect-[0.69/1]' :
+ isPoster ? 'w-[150px] sm:w-[168px]' :
  isThumb ? 'w-[50px] h-[72px]' :
  isPreview ? 'cover-preview-size' :
- work.media === '드라마' ? 'w-full aspect-[0.68/1]' :
- work.media === '게임' ? 'w-full aspect-[0.74/1]' :
- 'w-full aspect-[0.70/1]';
+ 'w-full';
+ const defaultAspectStyle = isThumb ? '' : ` aspect-ratio: ${mediaAspect};`;
 
- // 표지 이미지가 등록된 경우 (자유 비율 coverRatio 지원, 빨간 책갈피 제거)
+ // 표지 이미지가 등록된 경우 (자유 비율 coverRatio 지원)
  const safeCoverUrl = ImageStore.resolveDisplayUrl(work.coverImage);
  if (safeCoverUrl && !isPreview) {
  const customRatio = sanitizeCoverRatio(work.coverRatio);
  let customSizeClass = sizeClass;
- let customSizeStyle = `background: ${pal.colors[1]};`;
+ let customSizeStyle = `background: ${pal.colors[1]};${defaultAspectStyle}`;
  if (customRatio) {
  if (isPoster) {
  const maxW = 216;
@@ -4844,18 +4865,18 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const pw = customRatio >= 1 ? maxW : Math.max(118, Math.min(maxW, Math.round(maxH * customRatio)));
  const ph = customRatio >= 1 ? Math.max(116, Math.round(maxW / customRatio)) : maxH;
  customSizeClass = '';
- customSizeStyle += ` width: ${pw}px; height: ${ph}px;`;
+ customSizeStyle = `background: ${pal.colors[1]}; width: ${pw}px; height: ${ph}px;`;
  } else if (isThumb) {
  const maxTw = 52;
  const maxTh = 72;
  const tw = customRatio >= (maxTw / maxTh) ? maxTw : Math.max(30, Math.round(maxTh * customRatio));
  const th = customRatio >= (maxTw / maxTh) ? Math.max(30, Math.round(maxTw / customRatio)) : maxTh;
  customSizeClass = '';
- customSizeStyle += ` width: ${tw}px; height: ${th}px;`;
+ customSizeStyle = `background: ${pal.colors[1]}; width: ${tw}px; height: ${th}px;`;
  } else {
  const shelfRatio = Number(Math.min(1.75, Math.max(0.48, customRatio)).toFixed(3));
  customSizeClass = 'w-full';
- customSizeStyle += ` aspect-ratio: ${shelfRatio};`;
+ customSizeStyle = `background: ${pal.colors[1]}; aspect-ratio: ${shelfRatio};`;
  }
  }
  return `
@@ -4881,64 +4902,76 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  `;
  }
 
- // 기본 에디토리얼 커버 (매체별 질감 · 기타 테두리 박스 제거 · 자유 글자 위치/크기 반영)
+ // 기본 에디토리얼 커버 (cqw 비례 레이아웃으로 미리보기·선반·대형 카드 1:1 줄바꿈/위치 일치)
  let topStrip = '';
  if (work.media === '드라마') {
- topStrip = `<div class="w-full ${isThumb ? 'h-[7px]' : isPreview ? 'h-[12px]' : 'h-[14px]'} bg-black/45 border-b border-white/15 flex items-center justify-center shrink-0">
- ${isThumb ? '' : '<span class="text-[6.5px] font-semibold tracking-[0.22em] text-white/75">SERIES</span>'}
+ topStrip = isThumb
+ ? `<div class="w-full h-[7px] bg-black/45 border-b border-white/15 shrink-0"></div>`
+ : `<div class="w-full bg-black/45 border-b border-white/15 flex items-center justify-center shrink-0" style="height: 12px; height: 8.5cqw;">
+ <span class="font-semibold tracking-[0.22em] text-white/75 leading-none" style="font-size: 6px; font-size: 4.1cqw;">SERIES</span>
  </div>`;
  } else if (work.media === '게임') {
- topStrip = `<div class="w-full ${isThumb ? 'h-[6px]' : isPreview ? 'h-[12px]' : 'h-[13px]'} bg-black/45 border-b border-white/15 flex items-center justify-between px-2 shrink-0">
- ${isThumb ? '' : '<span class="text-[6.5px] font-semibold tracking-[0.16em] text-white/75">EDITION</span><span class="w-1.5 h-1.5 rounded-full bg-white/50"></span>'}
+ topStrip = isThumb
+ ? `<div class="w-full h-[6px] bg-black/45 border-b border-white/15 shrink-0"></div>`
+ : `<div class="w-full bg-black/45 border-b border-white/15 flex items-center justify-between shrink-0" style="height: 11px; height: 8cqw; padding: 0 5cqw;">
+ <span class="font-semibold tracking-[0.16em] text-white/75 leading-none" style="font-size: 6px; font-size: 4.1cqw;">EDITION</span>
+ <span class="rounded-full bg-white/50" style="width: 5px; height: 5px; width: 3.4cqw; height: 3.4cqw;"></span>
  </div>`;
  }
 
  const isOther = !['책', '만화', '드라마', '게임'].includes(work.media);
- const innerPad = isThumb ? 'p-1.5' : isPoster ? 'p-4' : 'p-2.5';
- const leftOffset = isOther ? (isThumb ? 'pl-3' : 'pl-5') : isBookLike ? (isThumb ? 'pl-2.5' : 'pl-3.5') : '';
  const titleInk = pal.textColor || '#FFFFFF';
  const ct = getEffectiveCoverText(work);
 
- const baseFontPx = isPoster ? 17 : isPreview ? 12.5 : 12;
- const titleFontPx = Number((baseFontPx * ct.scale).toFixed(1));
+ const padFallback = isPoster
+ ? (isOther ? '14px 14px 14px 28px' : isBookLike ? '14px 14px 14px 21px' : '14px')
+ : (isOther ? '10px 10px 10px 20px' : isBookLike ? '10px 10px 10px 15px' : '10px');
+ const padCqw = isOther ? '9cqw 9cqw 9cqw 18.5cqw' : isBookLike ? '9cqw 9cqw 9cqw 13.5cqw' : '9cqw';
+
+ const fallbackBasePx = isPoster ? 17 : isPreview ? 12.3 : 12;
+ const titleFontPx = Number((fallbackBasePx * ct.scale).toFixed(1));
+ const titleFontCqw = Number((11.0 * ct.scale).toFixed(2));
  const dragCueClass = isPreview ? (pal.isLight ? 'cover-text-draggable-dark' : 'cover-text-draggable') : '';
  const eyebrowText = isOther ? `${work.media} · NOTE` : work.media;
  const footerLeft = isOther ? 'ARCHIVE' : 'LORELINK';
  const footerRight = isOther ? `${work.nodes?.length || 0}P` : `${work.nodes?.length || 0} · ${work.edges?.length || 0}`;
+ const thumbLeftPad = isOther ? 'pl-3' : isBookLike ? 'pl-2.5' : '';
 
  return `
  <div class="cover-wrap ${variant === 'shelf' ? 'w-full block' : ''}" style="--book-depth: ${depthPx}px;">
- <div class="${frameClass} relative ${sizeClass} overflow-hidden flex flex-col justify-between"
- style="background: linear-gradient(155deg, ${pal.colors[0]} 0%, ${pal.colors[1]} 58%, ${pal.colors[2]} 100%);">
+ <div class="${frameClass} ${isThumb ? '' : 'cover-cq-box'} relative ${sizeClass} overflow-hidden flex flex-col justify-between"
+ style="background: linear-gradient(155deg, ${pal.colors[0]} 0%, ${pal.colors[1]} 58%, ${pal.colors[2]} 100%);${defaultAspectStyle}">
  ${topStrip}
- <div class="relative z-[2] flex-1 flex flex-col justify-between min-h-0 ${innerPad} ${leftOffset}">
  ${isThumb ? `
+ <div class="relative z-[2] flex-1 flex flex-col justify-between min-h-0 p-1.5 ${thumbLeftPad}">
  <div class="mt-auto text-[8.5px] font-bold leading-tight line-clamp-2 break-keep" style="color: ${titleInk}; text-align: ${ct.align};">
  ${escapeHtml(displayTitle)}
  </div>
+ </div>
  ` : `
+ <div class="relative z-[2] flex-1 flex flex-col justify-between min-h-0" style="padding: ${padFallback}; padding: ${padCqw};">
  <div class="shrink-0 pointer-events-none select-none">
- <div class="text-[7px] font-semibold tracking-[0.15em] uppercase opacity-75 truncate" style="color: ${pal.accent};">
+ <div class="font-semibold tracking-[0.15em] uppercase opacity-75 truncate leading-none" style="font-size: 7px; font-size: 4.8cqw; color: ${pal.accent};">
  ${escapeHtml(eyebrowText)}
  </div>
- ${!isOther ? `<div class="w-4 h-[1px] mt-1.5 opacity-45" style="background: ${pal.accent};"></div>` : ''}
+ ${!isOther ? `<div class="opacity-45" style="width: 14px; width: 11cqw; height: 1px; margin-top: 4px; margin-top: 3cqw; background: ${pal.accent};"></div>` : ''}
  </div>
- <div data-cover-text-zone="true" class="relative flex-1 min-h-0 my-0.5">
+ <div data-cover-text-zone="true" class="relative flex-1 min-h-0" style="margin: 3px 0; margin: 2.5cqw 0;">
  ${isPreview ? `
  <span id="wf-guide-x" class="hidden pointer-events-none absolute top-0 bottom-0 left-1/2 w-px" style="background: ${pal.isLight ? 'rgba(15,23,42,0.35)' : 'rgba(255,255,255,0.45)'};"></span>
  <span id="wf-guide-y" class="hidden pointer-events-none absolute left-0 right-0 top-1/2 h-px" style="background: ${pal.isLight ? 'rgba(15,23,42,0.35)' : 'rgba(255,255,255,0.45)'};"></span>
  ` : ''}
- <div data-cover-text-el="true" class="absolute max-w-full font-bold leading-[1.24] tracking-tight break-keep cover-line-clamp-4 select-none ${dragCueClass}"
- style="left: ${ct.x}%; top: ${ct.y}%; transform: translate(-${ct.x}%, -${ct.y}%); width: max-content; max-width: 100%; text-align: ${ct.align}; font-size: ${titleFontPx}px; color: ${titleInk};">
+ <div data-cover-text-el="true" class="absolute font-bold leading-[1.24] tracking-tight break-keep cover-line-clamp-4 select-none ${dragCueClass}"
+ style="left: ${ct.x}%; top: ${ct.y}%; transform: translate(-${ct.x}%, -${ct.y}%); width: max-content; max-width: 100%; text-align: ${ct.align}; font-size: ${titleFontPx}px; font-size: ${titleFontCqw}cqw; color: ${titleInk};">
  ${escapeHtml(displayTitle)}
  </div>
  </div>
- <div class="shrink-0 flex items-center justify-between text-[7px] font-medium opacity-70 pointer-events-none select-none" style="color: ${pal.accent};">
+ <div class="shrink-0 flex items-center justify-between font-medium opacity-70 pointer-events-none select-none leading-none" style="font-size: 7px; font-size: 4.8cqw; color: ${pal.accent};">
  <span>${footerLeft}</span>
  <span>${footerRight}</span>
  </div>
- `}
  </div>
+ `}
  </div>
  </div>
  `;
@@ -6518,25 +6551,37 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  style="background: var(--bg-subtle); border-color: var(--border-hairline);">
  <div id="wf-preview-box" class="w-12 h-[68px] rounded-md overflow-hidden shrink-0 border flex items-center justify-center text-[10px] font-bold text-white shadow-sm"
  style="border-color: var(--border-strong);"></div>
- <div class="flex-1 min-w-0 space-y-2">
+ <div class="flex-1 min-w-0 space-y-1.5">
  <div class="flex items-center gap-1.5 flex-wrap">
- <label class="h-8 px-3 rounded-full border text-[11.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition active:scale-95"
+ <label class="h-8 px-2.5 rounded-full border text-[11.5px] font-bold inline-flex items-center gap-1 cursor-pointer transition active:scale-95"
  style="background: var(--bg-elevated); border-color: var(--border-strong); color: var(--text-primary);">
  ${ICONS.image(13)}
- <span>내 앨범 사진</span>
+ <span>내 앨범</span>
  <input id="wf-file-input" type="file" accept="image/*" class="hidden" />
  </label>
+ <button type="button" id="wf-paste-img-btn"
+ class="h-8 px-2.5 rounded-full border text-[11.5px] font-bold inline-flex items-center gap-1 transition active:scale-95"
+ style="background: var(--bg-elevated); border-color: var(--border-strong); color: var(--text-primary);"
+ title="복사한 표지 이미지나 주소 바로 붙여넣기">
+ ${ICONS.clipboard(12)}<span>붙여넣기</span>
+ </button>
+ <button type="button" id="wf-search-cover-btn"
+ class="h-8 px-2.5 rounded-full border text-[11.5px] font-bold inline-flex items-center gap-1 transition active:scale-95"
+ style="background: var(--bg-elevated); border-color: var(--border-strong); color: var(--text-primary);"
+ title="선택한 매체에 맞춰 Google 이미지 검색 열기">
+ ${ICONS.search(12)}<span>표지 찾기</span>
+ </button>
  <button type="button" id="wf-recrop-btn"
  class="hidden h-8 px-2.5 rounded-full border text-[11px] font-bold inline-flex items-center gap-1 transition active:scale-95"
  style="background: var(--bg-elevated); border-color: var(--border-strong); color: var(--text-primary);">
  ${ICONS.maximize(12)}<span>위치 맞춤</span>
  </button>
- <span id="wf-compress-badge" class="text-[10.5px] font-medium truncate" style="color: var(--text-muted);">자유 비율 크롭 · 압축</span>
  </div>
  <input id="wf-url-input" type="url" value="${escapeHtml(coverImageSourceUrl || (coverImage.startsWith('http') ? coverImage : ''))}"
- placeholder="또는 이미지 주소(URL) 붙여넣기"
+ placeholder="이미지 URL 또는 복사한 이미지 붙여넣기"
  class="w-full h-8 px-2.5 rounded-lg text-[11.5px] border focus:outline-none"
  style="background: var(--bg-elevated); border-color: var(--border-hairline); color: var(--text-primary);" />
+ <div id="wf-compress-badge" class="text-[10px] font-medium truncate px-1" style="color: var(--text-muted);">자유 비율 크롭 · 복사한 이미지 붙여넣기 지원</div>
  </div>
  </div>
 
@@ -7139,23 +7184,122 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  );
  };
 
- // 내 앨범 사진 업로드 -> 책 비율(0.70:1) 크롭 편집기
+ const acceptLocalImageBlob = (fileOrBlob) => {
+ if (!fileOrBlob) return false;
+ if (fileOrBlob.size === 0) { showToast('비어 있는 이미지입니다', null, { isError: true }); return false; }
+ if (fileOrBlob.size > IMAGE_MAX_INPUT_BYTES) { showToast('파일 크기가 너무 큽니다(최대 25MB)', null, { isError: true }); return false; }
+ if (fileOrBlob.type && /^image\/svg/i.test(fileOrBlob.type)) { showToast('SVG 형식은 지원하지 않습니다. PNG/JPG/WebP 이미지를 사용해 주세요', null, { isError: true }); return false; }
+ originalAlbumFile = fileOrBlob;
+ launchCoverCropper(fileOrBlob, true);
+ return true;
+ };
+
+ // 내 앨범 사진 업로드 -> 자유 비율 크롭 편집기
  document.getElementById('wf-file-input').onchange = (e) => {
  const file = e.target.files?.[0];
  e.target.value = '';
  if (!file) return;
- if (file.size === 0) { showToast('비어 있는 파일입니다', null, { isError: true }); return; }
- if (file.size > IMAGE_MAX_INPUT_BYTES) { showToast('파일 크기가 너무 큽니다(최대 25MB)', null, { isError: true }); return; }
- if (file.type && /^image\/svg/i.test(file.type)) { showToast('SVG 형식은 지원하지 않습니다. PNG/JPG/WebP 사진을 선택해 주세요', null, { isError: true }); return; }
- originalAlbumFile = file;
- launchCoverCropper(file, true);
+ acceptLocalImageBlob(file);
  };
+
+ // 매체별 '표지 바로 찾기' (API 없이 Google 이미지 검색 새 탭 열기)
+ document.getElementById('wf-search-cover-btn').onclick = () => {
+ const rawTitle = document.getElementById('wf-title').value.trim();
+ if (!rawTitle) {
+ showToast('먼저 작품 제목을 입력해 주세요');
+ document.getElementById('wf-title').focus();
+ return;
+ }
+ const rawAuthor = document.getElementById('wf-author').value.trim();
+ const activeMedia = isCustomMediaMode
+ ? (document.getElementById('wf-custom-media-input').value.trim() || selectedMedia)
+ : selectedMedia;
+ const q = buildCoverSearchQuery(rawTitle, rawAuthor, activeMedia);
+ const searchUrl = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(q);
+ const win = window.open(searchUrl, '_blank', 'noopener,noreferrer');
+ if (!win) {
+ showToast('팝업이 차단되었습니다. 브라우저 설정에서 새 탭을 허용해 주세요', null, { isError: true });
+ return;
+ }
+ showToast("검색된 표지를 길게 눌러 '이미지 복사' 후 '붙여넣기'하세요");
+ };
+
+ // 클립보드 이미지/URL 원탭 붙여넣기 (사진첩 거치지 않고 바로 자유 크롭 진입)
+ document.getElementById('wf-paste-img-btn').onclick = async () => {
+ if (!navigator.clipboard || typeof navigator.clipboard.read !== 'function') {
+ const urlEl = document.getElementById('wf-url-input');
+ if (urlEl) urlEl.focus();
+ showToast("이 브라우저에서는 아래 주소칸을 길게 눌러 '붙여넣기(Ctrl+V)' 해 주세요");
+ return;
+ }
+ try {
+ const items = await navigator.clipboard.read();
+ for (const item of items) {
+ const imgType = (item.types || []).find(t => t.startsWith('image/') && !t.includes('svg'));
+ if (imgType) {
+ const blob = await item.getType(imgType);
+ if (acceptLocalImageBlob(blob)) return;
+ return;
+ }
+ }
+ // 이미지가 없으면 클립보드 텍스트가 이미지 URL인지 확인
+ for (const item of items) {
+ if ((item.types || []).includes('text/plain')) {
+ const txtBlob = await item.getType('text/plain');
+ const txt = (await txtBlob.text()).trim();
+ const safe = sanitizeSafeImageUrl(txt, { allowIdbRef: false });
+ if (safe && (safe.startsWith('http://') || safe.startsWith('https://'))) {
+ document.getElementById('wf-url-input').value = safe;
+ applyRemoteCoverUrl(safe);
+ return;
+ }
+ }
+ }
+ showToast("복사된 표지 이미지가 없습니다. 표지를 길게 눌러 '이미지 복사' 후 눌러주세요");
+ } catch (_) {
+ const urlEl = document.getElementById('wf-url-input');
+ if (urlEl) urlEl.focus();
+ showToast("클립보드 접근이 제한되었습니다. 아래 칸에서 직접 붙여넣기(Ctrl+V) 해 주세요");
+ }
+ };
+
+ // 모달 열린 상태에서 Ctrl+V / Cmd+V 또는 iOS 입력칸 이미지 붙여넣기 자동 가로채기
+ const onWorkModalPaste = (e) => {
+ if (!isModalSessionActive(modalSession) || isWorkSubmitting) return;
+ const cd = e.clipboardData;
+ if (!cd) return;
+ let imgFile = null;
+ if (cd.items && cd.items.length) {
+ for (const item of Array.from(cd.items)) {
+ if (item.kind === 'file' && item.type && item.type.startsWith('image/')) {
+ imgFile = item.getAsFile();
+ break;
+ }
+ }
+ }
+ if (!imgFile && cd.files && cd.files.length) {
+ for (const f of Array.from(cd.files)) {
+ if (f.type && f.type.startsWith('image/')) {
+ imgFile = f;
+ break;
+ }
+ }
+ }
+ if (imgFile) {
+ e.preventDefault();
+ acceptLocalImageBlob(imgFile);
+ }
+ };
+ document.addEventListener('paste', onWorkModalPaste);
+ registerModalCleanup(() => {
+ document.removeEventListener('paste', onWorkModalPaste);
+ });
 
  document.getElementById('wf-recrop-btn').onclick = () => {
  if (originalAlbumFile) { launchCoverCropper(originalAlbumFile, false); return; }
  const resolved = ImageStore.resolveDisplayUrl(coverImage);
  if (resolved && resolved.startsWith('data:image/')) { launchCoverCropper(resolved, false); return; }
- showToast('앨범에서 새 사진을 골라 교체해 주세요');
+ showToast('앨범이나 클립보드에서 새 이미지를 붙여넣어 교체해 주세요');
  };
 
  // 외부 URL 입력 (선택)
@@ -13415,11 +13559,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  17. 오프라인 실행 · 선택형 PWA 서비스 워커 · 오리진 안내 (LL-39, LL-44)
  ========================================================================= */
  const AppOfflineManager = {
- APP_VERSION: 'r20-20261221',
- RELEASE_ID: 'r20-20261221',
- MANIFEST_PATH: './manifest.r20-20261221.json',
+ APP_VERSION: 'r21-20261221',
+ RELEASE_ID: 'r21-20261221',
+ MANIFEST_PATH: './manifest.r21-20261221.json',
  SHELL_CACHE_PREFIX: 'lorelink-shell-',
- SHELL_CACHE_NAME: 'lorelink-shell-r20-20261221',
+ SHELL_CACHE_NAME: 'lorelink-shell-r21-20261221',
  online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
  swStatus: 'single-file', // 'single-file' | 'registering' | 'active' | 'update-ready' | 'not-ready' | 'unsupported'
  swRegistration: null,
