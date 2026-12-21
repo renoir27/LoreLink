@@ -7,7 +7,7 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
  <meta name="apple-mobile-web-app-title" content="LoreLink" />
- <meta name="lorelink-release" content="r17-20261219" />
+ <meta name="lorelink-release" content="r18-20261221" />
  <title>LoreLink — 나만의 서재 & 인물관계도</title>
  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -894,7 +894,34 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  .crop-rect-hole {
  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.74);
- border-radius: 6px;
+ border-radius: 3px;
+ }
+ .crop-free-handle {
+ position: absolute;
+ touch-action: none;
+ z-index: 6;
+ }
+ .crop-free-corner {
+ width: 38px;
+ height: 38px;
+ }
+ .crop-free-edge-h {
+ height: 28px;
+ left: 24px;
+ right: 24px;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ cursor: ns-resize;
+ }
+ .crop-free-edge-v {
+ width: 28px;
+ top: 24px;
+ bottom: 24px;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ cursor: ew-resize;
  }
  @keyframes lorelinkSpin {
  to { transform: rotate(360deg); }
@@ -1843,6 +1870,13 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  return 'navy';
  }
 
+ function sanitizeCoverRatio(rawRatio) {
+ if (rawRatio === null || rawRatio === undefined || rawRatio === '') return null;
+ const n = Number(rawRatio);
+ if (!Number.isFinite(n) || n < 0.35 || n > 2.4) return null;
+ return Number(Math.min(2.0, Math.max(0.42, n)).toFixed(3));
+ }
+
  function escapeCssAttr(val) {
  const str = String(val ?? '');
  if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') return CSS.escape(str);
@@ -2137,6 +2171,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  coverColor: sanitizeCoverColor(w.coverColor),
  coverImage: safeCoverImg,
  coverImageSourceUrl: sanitizeSafeImageUrl(w.coverImageSourceUrl ?? '', { allowIdbRef: false }) || '',
+ coverRatio: safeCoverImg ? sanitizeCoverRatio(w.coverRatio) : null,
  memo: typeof w.memo === 'string' ? w.memo : '',
  factionNames: safeFactionNames,
  updatedAt: (typeof w.updatedAt === 'number' && Number.isFinite(w.updatedAt)) ? w.updatedAt : Date.now(),
@@ -2338,6 +2373,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const checkedImg = sanitizeSafeImageUrl(w.coverImage ?? '');
  w.coverImage = checkedImg || '';
  w.coverImageSourceUrl = sanitizeSafeImageUrl(w.coverImageSourceUrl ?? '', { allowIdbRef: false }) || '';
+ w.coverRatio = w.coverImage ? sanitizeCoverRatio(w.coverRatio) : null;
  w.viewState = sanitizeViewState(w.viewState);
  (w.nodes || []).forEach(n => {
  if (typeof n.memo !== 'string') n.memo = '';
@@ -4611,13 +4647,37 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  ? '<div class="bookmark-ribbon"></div>'
  : '';
 
- // 표지 이미지가 등록된 경우
+ // 표지 이미지가 등록된 경우 (자유 비율 coverRatio 지원)
  const safeCoverUrl = ImageStore.resolveDisplayUrl(work.coverImage);
  if (safeCoverUrl) {
+ const customRatio = sanitizeCoverRatio(work.coverRatio);
+ let customSizeClass = sizeClass;
+ let customSizeStyle = `background: ${pal.colors[1]};`;
+ if (customRatio) {
+ if (variant === 'poster') {
+ const maxW = 216;
+ const maxH = 224;
+ const pw = customRatio >= 1 ? maxW : Math.max(118, Math.min(maxW, Math.round(maxH * customRatio)));
+ const ph = customRatio >= 1 ? Math.max(116, Math.round(maxW / customRatio)) : maxH;
+ customSizeClass = '';
+ customSizeStyle += ` width: ${pw}px; height: ${ph}px;`;
+ } else if (variant === 'thumb') {
+ const maxTw = 52;
+ const maxTh = 72;
+ const tw = customRatio >= (maxTw / maxTh) ? maxTw : Math.max(30, Math.round(maxTh * customRatio));
+ const th = customRatio >= (maxTw / maxTh) ? Math.max(30, Math.round(maxTw / customRatio)) : maxTh;
+ customSizeClass = '';
+ customSizeStyle += ` width: ${tw}px; height: ${th}px;`;
+ } else {
+ const shelfRatio = Number(Math.min(1.75, Math.max(0.48, customRatio)).toFixed(3));
+ customSizeClass = 'w-full';
+ customSizeStyle += ` aspect-ratio: ${shelfRatio};`;
+ }
+ }
  return `
  <div class="cover-wrap ${variant === 'shelf' ? 'w-full block' : ''}" style="--book-depth: ${depthPx}px;">
  ${ribbonHtml}
- <div class="${frameClass} relative ${sizeClass} overflow-hidden" style="background: ${pal.colors[1]};">
+ <div class="${frameClass} relative ${customSizeClass} overflow-hidden" style="${customSizeStyle}">
  <img src="${escapeHtml(safeCoverUrl)}" alt="${escapeHtml(work.title)}"
  class="w-full h-full object-cover block"
  onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
@@ -6183,8 +6243,10 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  let selectedColor = editing ? (editing.coverColor || 'navy') : 'navy';
  let coverImage = editing ? (editing.coverImage || '') : '';
  let coverImageSourceUrl = editing ? (editing.coverImageSourceUrl || (coverImage.startsWith('http') ? coverImage : '')) : '';
+ let coverRatio = editing && coverImage ? sanitizeCoverRatio(editing.coverRatio) : null;
  let lastConfirmedCover = coverImage;
  let lastConfirmedSourceUrl = coverImageSourceUrl;
+ let lastConfirmedRatio = coverRatio;
  let originalAlbumFile = null;
  let selectedRating = editing ? (editing.rating || 0) : 0;
  let isCustomMediaMode = false;
@@ -6298,7 +6360,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  style="background: var(--bg-elevated); border-color: var(--border-strong); color: var(--text-primary);">
  ${ICONS.maximize(12)}<span>위치 맞춤</span>
  </button>
- <span id="wf-compress-badge" class="text-[10.5px] font-medium truncate" style="color: var(--text-muted);">자동 크롭 · 압축</span>
+ <span id="wf-compress-badge" class="text-[10.5px] font-medium truncate" style="color: var(--text-muted);">자유 비율 크롭 · 압축</span>
  </div>
  <input id="wf-url-input" type="url" value="${escapeHtml(coverImageSourceUrl || (coverImage.startsWith('http') ? coverImage : ''))}"
  placeholder="또는 이미지 주소(URL) 붙여넣기"
@@ -6356,12 +6418,24 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const isLocalImg = Boolean(originalAlbumFile || ImageStore.extractId(coverImage) || (previewCoverUrl && previewCoverUrl.startsWith('data:image/')));
 
  if (previewCoverUrl) {
+ const r = sanitizeCoverRatio(coverRatio);
+ if (r) {
+ const pw = r >= (56 / 74) ? 56 : Math.max(34, Math.round(74 * r));
+ const ph = r >= (56 / 74) ? Math.max(34, Math.round(56 / r)) : 74;
+ box.style.width = `${pw}px`;
+ box.style.height = `${ph}px`;
+ } else {
+ box.style.width = '48px';
+ box.style.height = '68px';
+ }
  box.style.background = pal.colors[1];
  box.innerHTML = `<img src="${escapeHtml(previewCoverUrl)}" class="w-full h-full object-cover" onerror="this.style.display='none'" />`;
  clearBtn.classList.remove('hidden');
  if (recropBtn) recropBtn.classList.toggle('hidden', !isLocalImg);
  if (toneWrap) toneWrap.classList.add('hidden');
  } else {
+ box.style.width = '48px';
+ box.style.height = '68px';
  box.style.background = `linear-gradient(155deg, ${pal.colors[0]}, ${pal.colors[2]})`;
  box.innerHTML = `<span class="px-1 text-center leading-tight opacity-90" style="color:${pal.textColor || '#FFFFFF'}">${escapeHtml(selectedMedia)}</span>`;
  clearBtn.classList.add('hidden');
@@ -6580,8 +6654,10 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  coverImage = verified.url;
  coverImageSourceUrl = verified.url;
+ coverRatio = (verified.width && verified.height) ? sanitizeCoverRatio(verified.width / verified.height) : null;
  lastConfirmedCover = coverImage;
  lastConfirmedSourceUrl = coverImageSourceUrl;
+ lastConfirmedRatio = coverRatio;
  originalAlbumFile = null;
  if (badge) badge.textContent = '원격 URL 적용됨';
  refreshPreview();
@@ -6620,26 +6696,30 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  coverImage = nextRef;
  coverImageSourceUrl = '';
+ coverRatio = sanitizeCoverRatio(cropResult.aspectRatio || (cropResult.width && cropResult.height ? cropResult.width / cropResult.height : null));
  lastConfirmedCover = coverImage;
  lastConfirmedSourceUrl = '';
+ lastConfirmedRatio = coverRatio;
  ImageStore.protectRef(coverImage);
  draftProtectedRefs.add(coverImage);
  const urlInp = document.getElementById('wf-url-input');
  if (urlInp) urlInp.value = '';
  const badgeEl = document.getElementById('wf-compress-badge');
+ const ratioTxt = coverRatio ? `${coverRatio.toFixed(2)}:1` : '맞춤';
  if (badgeEl) {
  badgeEl.textContent = cropResult.exceededTarget
- ? `책 비율 맞춤 · ${cropResult.sizeKB}KB (목표 60KB 초과)`
- : `책 비율 맞춤 · ${cropResult.sizeKB} KB`;
+ ? `${ratioTxt} · ${cropResult.sizeKB}KB (목표 60KB 초과)`
+ : `${ratioTxt} · ${cropResult.sizeKB} KB`;
  }
  refreshPreview();
  showToast(cropResult.exceededTarget
  ? `표지 적용 완료 (${cropResult.sizeKB}KB · 원본 복잡도로 60KB 소폭 초과)`
- : `앨범 표지가 ${cropResult.sizeKB}KB로 최적화되었습니다`);
+ : `표지 적용 완료 (${ratioTxt} · ${cropResult.sizeKB}KB)`);
  } catch (err) {
  if (isModalSessionActive(modalSession) && curSeq === imageOpSeq) {
  coverImage = lastConfirmedCover;
  coverImageSourceUrl = lastConfirmedSourceUrl;
+ coverRatio = lastConfirmedRatio;
  refreshPreview();
  showToast(err.message || '이미지 처리에 실패했습니다', null, { isError: true });
  }
@@ -6653,9 +6733,10 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (isModalSessionActive(modalSession) && curSeq === imageOpSeq) {
  coverImage = lastConfirmedCover;
  coverImageSourceUrl = lastConfirmedSourceUrl;
+ coverRatio = lastConfirmedRatio;
  if (isNewUpload && !coverImage) originalAlbumFile = null;
  const badgeEl = document.getElementById('wf-compress-badge');
- if (badgeEl) badgeEl.textContent = coverImage ? '기존 표지 유지됨' : '자동 크롭 · 압축';
+ if (badgeEl) badgeEl.textContent = coverImage ? '기존 표지 유지됨' : '자유 비율 크롭 · 압축';
  refreshPreview();
  }
  finishOp();
@@ -6664,6 +6745,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (isModalSessionActive(modalSession) && curSeq === imageOpSeq) {
  coverImage = lastConfirmedCover;
  coverImageSourceUrl = lastConfirmedSourceUrl;
+ coverRatio = lastConfirmedRatio;
  if (isNewUpload && !coverImage) originalAlbumFile = null;
  const badgeEl = document.getElementById('wf-compress-badge');
  if (badgeEl) badgeEl.textContent = '업로드 실패';
@@ -6709,9 +6791,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (coverImage.startsWith('http') || coverImageSourceUrl) {
  coverImage = '';
  coverImageSourceUrl = '';
+ coverRatio = null;
  lastConfirmedCover = '';
  lastConfirmedSourceUrl = '';
- if (badge) badge.textContent = '자동 크롭 · 압축';
+ lastConfirmedRatio = null;
+ if (badge) badge.textContent = '자유 비율 크롭 · 압축';
  refreshPreview();
  }
  return;
@@ -6740,11 +6824,13 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  pendingUrlError = '';
  coverImage = '';
  coverImageSourceUrl = '';
+ coverRatio = null;
  lastConfirmedCover = '';
  lastConfirmedSourceUrl = '';
+ lastConfirmedRatio = null;
  originalAlbumFile = null;
  document.getElementById('wf-url-input').value = '';
- document.getElementById('wf-compress-badge').textContent = '자동 크롭 · 압축';
+ document.getElementById('wf-compress-badge').textContent = '자유 비율 크롭 · 압축';
  refreshPreview();
  };
 
@@ -6876,6 +6962,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  editing.coverColor = selectedColor;
  editing.coverImage = coverImage;
  editing.coverImageSourceUrl = coverImageSourceUrl;
+ editing.coverRatio = coverImage ? sanitizeCoverRatio(coverRatio) : null;
  editing.memo = memo;
  editing.updatedAt = Date.now();
  const savedOk = await persistWork(editing.id);
@@ -6906,6 +6993,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  coverColor: selectedColor,
  coverImage,
  coverImageSourceUrl,
+ coverRatio: coverImage ? sanitizeCoverRatio(coverRatio) : null,
  memo,
  factionNames: {},
  updatedAt: Date.now(),
@@ -7119,6 +7207,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  coverColor: source.coverColor || 'navy',
  coverImage: source.coverImage || '',
  coverImageSourceUrl: source.coverImageSourceUrl || '',
+ coverRatio: source.coverImage ? sanitizeCoverRatio(source.coverRatio) : null,
  memo: includeNotes ? (source.memo || '') : '',
  factionNames: includeGraph ? JSON.parse(JSON.stringify(source.factionNames || {})) : {},
  updatedAt: nowTs,
@@ -8294,7 +8383,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  img.src = srcUrl;
  }
 
- /* ----- B-3. 책 비율(0.70:1) 표지 자동 크롭 편집기 (400×570px · ≤60KB 압축) ----- */
+ /* ----- B-3. 자유 비율 책 표지 크롭 편집기 (8방향 모서리·변 드래그 + 프리셋 · 최대 560px · ≤60KB 압축) ----- */
  function openCoverCropper(imageSource, onApply, options = {}) {
  const overlay = document.getElementById('crop-overlay');
  if (!overlay) return;
@@ -8302,14 +8391,12 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  uiState.activeCropCloser();
  }
 
- const COVER_RATIO = 0.70;
  const { modalSession = null, onCancel = null, onError = null } = options;
  const isBlobInput = (typeof Blob !== 'undefined' && imageSource instanceof Blob);
  const srcUrl = isBlobInput ? URL.createObjectURL(imageSource) : String(imageSource || '');
  let closed = false;
  let resizeHandler = null;
- let stageRef = null;
- const cPts = new Map();
+ let activePointerCleanup = null;
 
  const revokeSrcIfNeeded = () => {
  if (isBlobInput && srcUrl) {
@@ -8325,14 +8412,10 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  window.removeEventListener('orientationchange', resizeHandler);
  resizeHandler = null;
  }
- if (stageRef) {
- cPts.forEach((_, pid) => {
- try {
- if (stageRef.hasPointerCapture && stageRef.hasPointerCapture(pid)) stageRef.releasePointerCapture(pid);
- } catch (_) {}
- });
+ if (typeof activePointerCleanup === 'function') {
+ try { activePointerCleanup(); } catch (_) {}
+ activePointerCleanup = null;
  }
- cPts.clear();
  revokeSrcIfNeeded();
  uiState.activeCropCloser = null;
  overlay.classList.add('hidden');
@@ -8368,200 +8451,331 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  return;
  }
 
+ const RATIO_MODES = [
+ { id: 'free', label: '자유', ratio: null },
+ { id: 'full', label: '전체', ratio: 'full' },
+ { id: 'book', label: '책 2:3', ratio: 2 / 3 },
+ { id: 'std', label: '7:10', ratio: 0.70 },
+ { id: 'sq', label: '1:1', ratio: 1.0 },
+ { id: 'wide', label: '4:3', ratio: 4 / 3 }
+ ];
+
  overlay.innerHTML = `
  <div class="px-4 py-3 flex items-center justify-between text-white shrink-0 z-20" style="padding-top: max(0.85rem, env(safe-area-inset-top));">
  <button type="button" id="crop-cancel" class="px-3 py-1.5 text-[14px] font-semibold text-white/75">취소</button>
- <span class="text-[14.5px] font-bold tracking-tight">책 표지 비율 맞추기</span>
+ <span class="text-[14.5px] font-bold tracking-tight">표지 영역 자르기</span>
  <button type="button" id="crop-apply" class="px-4 py-1.5 rounded-full bg-white text-slate-900 text-[12.5px] font-bold active:scale-95 transition">적용</button>
  </div>
 
- <div id="crop-stage" class="flex-1 relative overflow-hidden flex items-center justify-center min-h-[140px]" style="touch-action: none;">
- <img id="crop-img" src="${escapeHtml(srcUrl)}" class="max-w-none select-none pointer-events-none" draggable="false" />
- <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
- <div id="crop-frame-box" class="relative">
- <div class="w-full h-full border-2 border-white/95 crop-rect-hole"></div>
- <span class="absolute -top-1 -left-1 w-5 h-5 border-t-[3px] border-l-[3px] border-white"></span>
- <span class="absolute -top-1 -right-1 w-5 h-5 border-t-[3px] border-r-[3px] border-white"></span>
- <span class="absolute -bottom-1 -left-1 w-5 h-5 border-b-[3px] border-l-[3px] border-white"></span>
- <span class="absolute -bottom-1 -right-1 w-5 h-5 border-b-[3px] border-r-[3px] border-white"></span>
+ <div id="crop-stage" class="flex-1 relative overflow-hidden min-h-[160px] select-none" style="touch-action: none;">
+ <img id="crop-img" src="${escapeHtml(srcUrl)}" class="absolute max-w-none select-none pointer-events-none" draggable="false" />
+ <div id="crop-frame-box" class="absolute select-none" style="touch-action: none; cursor: move;">
+ <div class="w-full h-full border-2 border-white/95 crop-rect-hole relative pointer-events-none">
+ <!-- 3x3 가이드선 -->
+ <span class="absolute left-1/3 top-0 bottom-0 w-px bg-white/25"></span>
+ <span class="absolute left-2/3 top-0 bottom-0 w-px bg-white/25"></span>
+ <span class="absolute top-1/3 left-0 right-0 h-px bg-white/25"></span>
+ <span class="absolute top-2/3 left-0 right-0 h-px bg-white/25"></span>
+ </div>
+
+ <!-- 4개 모서리 핸들 (터치 영역 38x38px) -->
+ <div data-crop-handle="nw" class="crop-free-handle crop-free-corner" style="top:-14px; left:-14px; cursor:nwse-resize;">
+ <span class="absolute top-[12px] left-[12px] w-5 h-5 border-t-[3.5px] border-l-[3.5px] border-white rounded-tl-[2px] pointer-events-none"></span>
+ </div>
+ <div data-crop-handle="ne" class="crop-free-handle crop-free-corner" style="top:-14px; right:-14px; cursor:nesw-resize;">
+ <span class="absolute top-[12px] right-[12px] w-5 h-5 border-t-[3.5px] border-r-[3.5px] border-white rounded-tr-[2px] pointer-events-none"></span>
+ </div>
+ <div data-crop-handle="sw" class="crop-free-handle crop-free-corner" style="bottom:-14px; left:-14px; cursor:nesw-resize;">
+ <span class="absolute bottom-[12px] left-[12px] w-5 h-5 border-b-[3.5px] border-l-[3.5px] border-white rounded-bl-[2px] pointer-events-none"></span>
+ </div>
+ <div data-crop-handle="se" class="crop-free-handle crop-free-corner" style="bottom:-14px; right:-14px; cursor:nwse-resize;">
+ <span class="absolute bottom-[12px] right-[12px] w-5 h-5 border-b-[3.5px] border-r-[3.5px] border-white rounded-br-[2px] pointer-events-none"></span>
+ </div>
+
+ <!-- 4개 변 중앙 핸들 (위·아래·좌·우 자유 비율 조절) -->
+ <div data-crop-handle="n" class="crop-free-handle crop-free-edge-h" style="top:-14px;">
+ <span class="w-8 h-[3.5px] rounded-full bg-white shadow pointer-events-none"></span>
+ </div>
+ <div data-crop-handle="s" class="crop-free-handle crop-free-edge-h" style="bottom:-14px;">
+ <span class="w-8 h-[3.5px] rounded-full bg-white shadow pointer-events-none"></span>
+ </div>
+ <div data-crop-handle="w" class="crop-free-handle crop-free-edge-v" style="left:-14px;">
+ <span class="h-8 w-[3.5px] rounded-full bg-white shadow pointer-events-none"></span>
+ </div>
+ <div data-crop-handle="e" class="crop-free-handle crop-free-edge-v" style="right:-14px;">
+ <span class="h-8 w-[3.5px] rounded-full bg-white shadow pointer-events-none"></span>
  </div>
  </div>
  </div>
 
- <div class="px-6 pt-3 pb-safe bg-black/90 text-white shrink-0 z-20 space-y-2">
- <div class="flex items-center gap-3 max-w-sm mx-auto">
- <span class="text-[11.5px] font-semibold text-white/60">축소</span>
- <input id="crop-zoom" type="range" min="1" max="3.5" step="0.02" value="1" class="flex-1 accent-white" />
- <span class="text-[11.5px] font-semibold text-white/60">확대</span>
- <button type="button" id="crop-reset-fit" class="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-semibold text-white/90 active:scale-95 transition shrink-0">자동 맞춤</button>
+ <div class="px-4 pt-3 pb-safe bg-black/90 text-white shrink-0 z-20 space-y-2.5">
+ <div id="crop-ratio-bar" class="flex items-center justify-center gap-1.5 flex-wrap">
+ ${RATIO_MODES.map(m => `
+ <button type="button" data-crop-mode="${m.id}"
+ class="h-7 px-3 rounded-full text-[11.5px] font-bold border transition active:scale-95">
+ ${m.label}
+ </button>
+ `).join('')}
  </div>
- <p class="text-center text-[11px] text-white/55">책 비율에 자동 맞춤되었습니다 · 드래그·확대로 조정하거나 바로 적용하세요</p>
+ <div class="flex items-center justify-center gap-2 text-[11px] text-white/60">
+ <span id="crop-ratio-readout" class="font-semibold text-white/85">자유 비율</span>
+ <span>·</span>
+ <span>모서리나 테두리를 끌어 원하는 비율로 맞추세요</span>
+ </div>
  </div>
  `;
 
- const imgEl = document.getElementById('crop-img');
  const stage = document.getElementById('crop-stage');
+ const imgEl = document.getElementById('crop-img');
  const frameBox = document.getElementById('crop-frame-box');
- const slider = document.getElementById('crop-zoom');
- stageRef = stage;
+ const readoutEl = document.getElementById('crop-ratio-readout');
 
- const computeFrameDims = () => {
- const r = stage.getBoundingClientRect();
- const availW = Math.max(120, (r.width || window.innerWidth) - 44);
- const availH = Math.max(160, (r.height || (window.innerHeight - 210)) - 36);
- let h = Math.min(availH, 360);
- let w = h * COVER_RATIO;
- if (w > availW) {
- w = Math.min(availW, 260);
- h = w / COVER_RATIO;
+ let imgLeft = 0, imgTop = 0, dispW = 200, dispH = 200;
+ let activeModeId = 'free';
+ let lockedRatio = null; // null이면 자유 비율
+
+ // 정규화된 크롭 영역 (0 ~ 1, 원본 이미지 기준)
+ const natRatio = natW / natH;
+ let rx = 0, ry = 0, rw = 1, rh = 1;
+ if (natRatio < 0.56) {
+ // 휴대폰 스크린샷처럼 세로로 매우 긴 이미지는 중앙 0.70 비율로 시작해 바로 핸들이 보이게 함
+ rw = 0.88;
+ rh = Math.min(0.84, (rw * natW) / (0.70 * natH));
+ rx = (1 - rw) / 2;
+ ry = (1 - rh) / 2;
  }
- return { w: Math.round(w), h: Math.round(h) };
+
+ const computeImageLayout = () => {
+ const r = stage.getBoundingClientRect();
+ const sw = Math.max(160, r.width || window.innerWidth);
+ const sh = Math.max(180, r.height || (window.innerHeight - 190));
+ const pad = 26;
+ const availW = Math.max(100, sw - pad * 2);
+ const availH = Math.max(100, sh - pad * 2);
+ const fitScale = Math.min(availW / natW, availH / natH);
+ dispW = Math.max(60, natW * fitScale);
+ dispH = Math.max(60, natH * fitScale);
+ imgLeft = (sw - dispW) / 2;
+ imgTop = (sh - dispH) / 2;
+ imgEl.style.left = `${imgLeft}px`;
+ imgEl.style.top = `${imgTop}px`;
+ imgEl.style.width = `${dispW}px`;
+ imgEl.style.height = `${dispH}px`;
  };
 
- let dims = computeFrameDims();
- let frameW = dims.w;
- let frameH = dims.h;
- let minScale = Math.max(frameW / natW, frameH / natH);
- let scale = minScale;
- let offsetX = 0;
- let offsetY = 0;
-
- const applyFrameBoxSize = () => {
- frameBox.style.width = `${frameW}px`;
- frameBox.style.height = `${frameH}px`;
- };
- applyFrameBoxSize();
-
- const clampOffsets = () => {
- const dispW = natW * scale;
- const dispH = natH * scale;
- const maxX = Math.max(0, (dispW - frameW) / 2);
- const maxY = Math.max(0, (dispH - frameH) / 2);
- offsetX = Math.min(maxX, Math.max(-maxX, offsetX));
- offsetY = Math.min(maxY, Math.max(-maxY, offsetY));
+ const syncModePills = () => {
+ overlay.querySelectorAll('[data-crop-mode]').forEach(btn => {
+ const isAct = btn.dataset.cropMode === activeModeId;
+ btn.style.background = isAct ? '#FFFFFF' : 'rgba(255,255,255,0.12)';
+ btn.style.color = isAct ? '#0F172A' : 'rgba(255,255,255,0.85)';
+ btn.style.borderColor = isAct ? '#FFFFFF' : 'rgba(255,255,255,0.22)';
+ });
  };
 
- const updateTransform = () => {
- clampOffsets();
- imgEl.style.width = `${natW}px`;
- imgEl.style.height = `${natH}px`;
- imgEl.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
- const relZoom = Math.min(3.5, Math.max(1, scale / minScale));
- slider.value = relZoom.toFixed(2);
+ const renderCropBox = () => {
+ const bx = imgLeft + rx * dispW;
+ const by = imgTop + ry * dispH;
+ const bw = rw * dispW;
+ const bh = rh * dispH;
+ frameBox.style.left = `${bx}px`;
+ frameBox.style.top = `${by}px`;
+ frameBox.style.width = `${bw}px`;
+ frameBox.style.height = `${bh}px`;
+
+ if (readoutEl) {
+ const curRatio = (rw * natW) / Math.max(1, rh * natH);
+ const modeLbl = lockedRatio ? (RATIO_MODES.find(m => m.id === activeModeId)?.label || '고정') : '자유';
+ readoutEl.textContent = `${modeLbl} · ${curRatio.toFixed(2)}:1`;
+ }
  };
- updateTransform();
+
+ const applyRatioPreset = (ratio) => {
+ const cx = rx + rw / 2;
+ const cy = ry + rh / 2;
+ // 현재 중심 기준 최대 크기로 맞추되, 이미지 영역 안에 들어오도록 계산
+ let targetW = rw * dispW;
+ let targetH = targetW / ratio;
+ if (targetH > dispH) {
+ targetH = dispH;
+ targetW = targetH * ratio;
+ }
+ if (targetW > dispW) {
+ targetW = dispW;
+ targetH = targetW / ratio;
+ }
+ const minPx = Math.min(48, dispW * 0.3, dispH * 0.3);
+ if (targetW < minPx) {
+ targetW = minPx;
+ targetH = targetW / ratio;
+ }
+ if (targetH < minPx) {
+ targetH = minPx;
+ targetW = targetH * ratio;
+ }
+ rw = Math.min(1, targetW / dispW);
+ rh = Math.min(1, targetH / dispH);
+ rx = Math.min(1 - rw, Math.max(0, cx - rw / 2));
+ ry = Math.min(1 - rh, Math.max(0, cy - rh / 2));
+ renderCropBox();
+ };
+
+ computeImageLayout();
+ syncModePills();
+ renderCropBox();
 
  resizeHandler = () => {
  if (closed) return;
- const prevMinScale = minScale || 1;
- const prevScale = scale || prevMinScale;
- const relZoom = Math.min(3.5, Math.max(1, prevScale / prevMinScale));
- const normCenterX = offsetX / prevScale;
- const normCenterY = offsetY / prevScale;
-
- const nextDims = computeFrameDims();
- frameW = nextDims.w;
- frameH = nextDims.h;
- minScale = Math.max(frameW / natW, frameH / natH);
- scale = minScale * relZoom;
- offsetX = normCenterX * scale;
- offsetY = normCenterY * scale;
- applyFrameBoxSize();
- updateTransform();
+ computeImageLayout();
+ renderCropBox();
  };
  window.addEventListener('resize', resizeHandler);
  window.addEventListener('orientationchange', resizeHandler);
 
- slider.oninput = (e) => {
- const prevScale = scale || minScale;
- const normX = offsetX / prevScale;
- const normY = offsetY / prevScale;
- scale = minScale * Number(e.target.value);
- offsetX = normX * scale;
- offsetY = normY * scale;
- updateTransform();
- };
-
- document.getElementById('crop-reset-fit').onclick = () => {
- scale = minScale;
- offsetX = 0;
- offsetY = 0;
- updateTransform();
- };
-
- let dragStartX = 0, dragStartY = 0, origX = 0, origY = 0;
- let pDist = 1, pStartScale = scale, pStartMidX = 0, pStartMidY = 0, pOrigX = 0, pOrigY = 0;
-
- const anchorSingleDrag = (pt) => {
- dragStartX = pt.x;
- dragStartY = pt.y;
- origX = offsetX;
- origY = offsetY;
- };
-
- const anchorPinch = () => {
- const arr = Array.from(cPts.values());
- if (arr.length < 2) return;
- pDist = Math.max(Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y), 1);
- pStartScale = scale;
- pStartMidX = (arr[0].x + arr[1].x) / 2;
- pStartMidY = (arr[0].y + arr[1].y) / 2;
- pOrigX = offsetX;
- pOrigY = offsetY;
- };
-
- stage.onpointerdown = (e) => {
- if (cPts.size >= 2) return;
- try { stage.setPointerCapture(e.pointerId); } catch (_) {}
- cPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
- if (cPts.size === 2) anchorPinch();
- else anchorSingleDrag({ x: e.clientX, y: e.clientY });
- };
-
- stage.onpointermove = (e) => {
- if (!cPts.has(e.pointerId)) return;
- cPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
- if (cPts.size === 2) {
- const arr = Array.from(cPts.values());
- const d = Math.max(Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y), 1);
- const midX = (arr[0].x + arr[1].x) / 2;
- const midY = (arr[0].y + arr[1].y) / 2;
- const nextScale = Math.min(minScale * 3.5, Math.max(minScale, pStartScale * (d / pDist)));
- const ratio = nextScale / pStartScale;
- scale = nextScale;
- offsetX = pOrigX * ratio + (midX - pStartMidX);
- offsetY = pOrigY * ratio + (midY - pStartMidY);
- updateTransform();
- } else if (cPts.size === 1) {
- offsetX = origX + (e.clientX - dragStartX);
- offsetY = origY + (e.clientY - dragStartY);
- updateTransform();
+ overlay.querySelectorAll('[data-crop-mode]').forEach(btn => {
+ btn.onclick = () => {
+ const modeId = btn.dataset.cropMode;
+ const spec = RATIO_MODES.find(m => m.id === modeId);
+ if (!spec) return;
+ if (spec.ratio === 'full') {
+ rx = 0; ry = 0; rw = 1; rh = 1;
+ activeModeId = 'free';
+ lockedRatio = null;
+ syncModePills();
+ renderCropBox();
+ return;
  }
+ activeModeId = modeId;
+ lockedRatio = spec.ratio;
+ syncModePills();
+ if (lockedRatio) applyRatioPreset(lockedRatio);
+ else renderCropBox();
+ };
+ });
+
+ // 드래그 상태 관리 (4모서리 · 4변 · 프레임 내부 이동)
+ let dragOp = null;
+
+ const onPointerMove = (e) => {
+ if (!dragOp || e.pointerId !== dragOp.pointerId) return;
+ const dxPx = e.clientX - dragOp.startX;
+ const dyPx = e.clientY - dragOp.startY;
+ const minPx = Math.min(44, dispW * 0.28, dispH * 0.28);
+
+ let l = dragOp.l;
+ let t = dragOp.t;
+ let r = dragOp.r;
+ let b = dragOp.b;
+
+ if (dragOp.handle === 'move') {
+ const w = r - l;
+ const h = b - t;
+ l = Math.min(dispW - w, Math.max(0, l + dxPx));
+ t = Math.min(dispH - h, Math.max(0, t + dyPx));
+ r = l + w;
+ b = t + h;
+ } else if (!lockedRatio || ['n', 's', 'w', 'e'].includes(dragOp.handle)) {
+ // 변(n/s/w/e)을 끌면 자동으로 자유 비율로 전환해 답답함 없이 조절 가능
+ if (lockedRatio && ['n', 's', 'w', 'e'].includes(dragOp.handle)) {
+ lockedRatio = null;
+ activeModeId = 'free';
+ syncModePills();
+ }
+ if (dragOp.handle.includes('w')) l = Math.min(r - minPx, Math.max(0, l + dxPx));
+ if (dragOp.handle.includes('e')) r = Math.max(l + minPx, Math.min(dispW, r + dxPx));
+ if (dragOp.handle.includes('n')) t = Math.min(b - minPx, Math.max(0, t + dyPx));
+ if (dragOp.handle.includes('s')) b = Math.max(t + minPx, Math.min(dispH, b + dyPx));
+ } else {
+ // 프리셋 비율이 잠겨 있을 때 모서리 드래그
+ const anchorX = dragOp.handle.includes('w') ? dragOp.r : dragOp.l;
+ const anchorY = dragOp.handle.includes('n') ? dragOp.b : dragOp.t;
+ const signX = dragOp.handle.includes('w') ? -1 : 1;
+ const signY = dragOp.handle.includes('n') ? -1 : 1;
+ const maxW = signX < 0 ? anchorX : (dispW - anchorX);
+ const maxH = signY < 0 ? anchorY : (dispH - anchorY);
+
+ const rawW = (dragOp.r - dragOp.l) + signX * dxPx;
+ const rawH = (dragOp.b - dragOp.t) + signY * dyPx;
+ let nextW = Math.abs(dxPx) >= Math.abs(dyPx) ? rawW : (rawH * lockedRatio);
+ let nextH = nextW / lockedRatio;
+
+ const minW = Math.max(minPx, minPx * lockedRatio);
+ const maxAllowedW = Math.min(maxW, maxH * lockedRatio);
+ nextW = Math.min(maxAllowedW, Math.max(Math.min(minW, maxAllowedW), nextW));
+ nextH = nextW / lockedRatio;
+
+ l = signX < 0 ? anchorX - nextW : anchorX;
+ r = signX < 0 ? anchorX : anchorX + nextW;
+ t = signY < 0 ? anchorY - nextH : anchorY;
+ b = signY < 0 ? anchorY : anchorY + nextH;
+ }
+
+ rx = Math.max(0, Math.min(1, l / dispW));
+ ry = Math.max(0, Math.min(1, t / dispH));
+ rw = Math.max(0.02, Math.min(1 - rx, (r - l) / dispW));
+ rh = Math.max(0.02, Math.min(1 - ry, (b - t) / dispH));
+ renderCropBox();
  };
 
- const endPtr = (e) => {
- if (!cPts.has(e.pointerId)) return;
- cPts.delete(e.pointerId);
+ const onPointerEnd = (e) => {
+ if (!dragOp || e.pointerId !== dragOp.pointerId) return;
  try {
- if (stage.hasPointerCapture && stage.hasPointerCapture(e.pointerId)) {
- stage.releasePointerCapture(e.pointerId);
+ if (dragOp.captureEl && dragOp.captureEl.hasPointerCapture && dragOp.captureEl.hasPointerCapture(e.pointerId)) {
+ dragOp.captureEl.releasePointerCapture(e.pointerId);
  }
  } catch (_) {}
- if (cPts.size === 1) {
- const remaining = Array.from(cPts.values())[0];
- anchorSingleDrag(remaining);
- }
+ dragOp = null;
  };
- stage.onpointerup = endPtr;
- stage.onpointercancel = endPtr;
- stage.onlostpointercapture = endPtr;
+
+ window.addEventListener('pointermove', onPointerMove);
+ window.addEventListener('pointerup', onPointerEnd);
+ window.addEventListener('pointercancel', onPointerEnd);
+ activePointerCleanup = () => {
+ window.removeEventListener('pointermove', onPointerMove);
+ window.removeEventListener('pointerup', onPointerEnd);
+ window.removeEventListener('pointercancel', onPointerEnd);
+ dragOp = null;
+ };
+
+ frameBox.addEventListener('pointerdown', (e) => {
+ if (dragOp) return;
+ e.preventDefault();
+ e.stopPropagation();
+ const handleEl = e.target.closest('[data-crop-handle]');
+ const handle = handleEl ? handleEl.dataset.cropHandle : 'move';
+ try { frameBox.setPointerCapture(e.pointerId); } catch (_) {}
+ dragOp = {
+ pointerId: e.pointerId,
+ handle,
+ captureEl: frameBox,
+ startX: e.clientX,
+ startY: e.clientY,
+ l: rx * dispW,
+ t: ry * dispH,
+ r: (rx + rw) * dispW,
+ b: (ry + rh) * dispH
+ };
+ });
 
  OverlayFocusManager.activate('crop', overlay, { autoFocusEl: document.getElementById('crop-apply') });
  document.getElementById('crop-cancel').onclick = () => teardownCrop(true);
  document.getElementById('crop-apply').onclick = () => {
  try {
- const outW = 400;
- const outH = 570;
+ const srcX = Math.max(0, rx * natW);
+ const srcY = Math.max(0, ry * natH);
+ const srcW = Math.max(1, Math.min(natW - srcX, rw * natW));
+ const srcH = Math.max(1, Math.min(natH - srcY, rh * natH));
+ const cropRatio = srcW / srcH;
+
+ const maxOut = 560;
+ let outW, outH;
+ if (srcW >= srcH) {
+ outW = Math.min(maxOut, Math.max(220, Math.round(srcW)));
+ outH = Math.max(80, Math.round(outW / cropRatio));
+ } else {
+ outH = Math.min(maxOut, Math.max(220, Math.round(srcH)));
+ outW = Math.max(80, Math.round(outH * cropRatio));
+ }
+
  const cv = document.createElement('canvas');
  cv.width = outW;
  cv.height = outH;
@@ -8569,10 +8783,6 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (!ctx) throw new Error('표지 캔버스를 생성할 수 없습니다.');
  ctx.imageSmoothingEnabled = true;
  ctx.imageSmoothingQuality = 'high';
- const srcW = frameW / scale;
- const srcH = frameH / scale;
- const srcX = natW / 2 - (offsetX / scale) - srcW / 2;
- const srcY = natH / 2 - (offsetY / scale) - srcH / 2;
  ctx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, outW, outH);
 
  const compressed = encodeCanvasToTarget(cv, {
@@ -8581,8 +8791,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  minDim: 180,
  allowDownscale: true
  });
+ const finalRatio = Number((outW / outH).toFixed(3));
  teardownCrop(false);
- onApply(compressed);
+ onApply({ ...compressed, aspectRatio: finalRatio });
  } catch (err) {
  teardownCrop(false);
  if (typeof onError === 'function') onError(err.message || '표지 크롭 처리에 실패했습니다');
@@ -12599,11 +12810,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  17. 오프라인 실행 · 선택형 PWA 서비스 워커 · 오리진 안내 (LL-39, LL-44)
  ========================================================================= */
  const AppOfflineManager = {
- APP_VERSION: 'r17-20261219',
- RELEASE_ID: 'r17-20261219',
- MANIFEST_PATH: './manifest.r17-20261219.json',
+ APP_VERSION: 'r18-20261221',
+ RELEASE_ID: 'r18-20261221',
+ MANIFEST_PATH: './manifest.r18-20261221.json',
  SHELL_CACHE_PREFIX: 'lorelink-shell-',
- SHELL_CACHE_NAME: 'lorelink-shell-r17-20261219',
+ SHELL_CACHE_NAME: 'lorelink-shell-r18-20261221',
  online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
  swStatus: 'single-file', // 'single-file' | 'registering' | 'active' | 'update-ready' | 'not-ready' | 'unsupported'
  swRegistration: null,
