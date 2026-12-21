@@ -1,0 +1,11 @@
+{
+  "name": "LoreLink — 나만의 서재 & 인물관계도",
+  "short_name": "LoreLink",
+  "description": "책·문학전집·게임·만화 인물관계도와 감상 기록을 Firebase 클라우드에 안전하게 동기화하는 나만의 서재 앱",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0F172A",
+  "lang": "ko"
+}
