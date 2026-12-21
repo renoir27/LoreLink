@@ -7,7 +7,7 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
  <meta name="apple-mobile-web-app-title" content="LoreLink" />
- <meta name="lorelink-release" content="r18-20261221" />
+ <meta name="lorelink-release" content="r20-20261221" />
  <title>LoreLink — 나만의 서재 & 인물관계도</title>
  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -792,18 +792,26 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  border-radius: 4px 0 0 4px;
  }
 
- /* 감상 중 슬림 책갈피 리본 */
- .bookmark-ribbon {
- position: absolute;
- top: -4px;
- right: 10px;
- width: 9px;
- height: 17px;
- background: linear-gradient(180deg, #DC2626 0%, #991B1B 100%);
- clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
- box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
- z-index: 8;
- pointer-events: none;
+ /* 표지 텍스트 인터랙티브 미리보기 & 드래그 가이드 */
+ .cover-preview-size {
+ width: 112px;
+ aspect-ratio: 0.70 / 1;
+ }
+ .cover-text-draggable {
+ border: 1px dashed rgba(255, 255, 255, 0.45);
+ border-radius: 5px;
+ padding: 2px 4px;
+ }
+ .cover-text-draggable-dark {
+ border: 1px dashed rgba(15, 23, 42, 0.4);
+ border-radius: 5px;
+ padding: 2px 4px;
+ }
+ .cover-line-clamp-4 {
+ overflow: hidden;
+ display: -webkit-box;
+ -webkit-box-orient: vertical;
+ -webkit-line-clamp: 4;
  }
 
  /* 서재 선반 턱 */
@@ -1877,6 +1885,33 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  return Number(Math.min(2.0, Math.max(0.42, n)).toFixed(3));
  }
 
+ const DEFAULT_COVER_TEXT = Object.freeze({ x: 0, y: 50, align: 'left', scale: 1.0 });
+
+ function sanitizeCoverText(raw) {
+ if (!isPlainObject(raw)) return null;
+ const x = Number(raw.x);
+ const y = Number(raw.y);
+ const scale = Number(raw.scale ?? 1.0);
+ const align = ['left', 'center', 'right'].includes(raw.align) ? raw.align : 'left';
+ const cleanX = Number.isFinite(x) ? Number(Math.min(100, Math.max(0, x)).toFixed(1)) : DEFAULT_COVER_TEXT.x;
+ const cleanY = Number.isFinite(y) ? Number(Math.min(100, Math.max(0, y)).toFixed(1)) : DEFAULT_COVER_TEXT.y;
+ const cleanScale = Number.isFinite(scale) ? Number(Math.min(1.6, Math.max(0.7, scale)).toFixed(2)) : DEFAULT_COVER_TEXT.scale;
+ if (
+ cleanX === DEFAULT_COVER_TEXT.x &&
+ cleanY === DEFAULT_COVER_TEXT.y &&
+ align === DEFAULT_COVER_TEXT.align &&
+ cleanScale === DEFAULT_COVER_TEXT.scale
+ ) {
+ return null;
+ }
+ return { x: cleanX, y: cleanY, align, scale: cleanScale };
+ }
+
+ function getEffectiveCoverText(work) {
+ const s = sanitizeCoverText(work?.coverText);
+ return s ? { ...s } : { ...DEFAULT_COVER_TEXT };
+ }
+
  function escapeCssAttr(val) {
  const str = String(val ?? '');
  if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') return CSS.escape(str);
@@ -2172,6 +2207,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  coverImage: safeCoverImg,
  coverImageSourceUrl: sanitizeSafeImageUrl(w.coverImageSourceUrl ?? '', { allowIdbRef: false }) || '',
  coverRatio: safeCoverImg ? sanitizeCoverRatio(w.coverRatio) : null,
+ coverText: sanitizeCoverText(w.coverText),
  memo: typeof w.memo === 'string' ? w.memo : '',
  factionNames: safeFactionNames,
  updatedAt: (typeof w.updatedAt === 'number' && Number.isFinite(w.updatedAt)) ? w.updatedAt : Date.now(),
@@ -2374,6 +2410,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  w.coverImage = checkedImg || '';
  w.coverImageSourceUrl = sanitizeSafeImageUrl(w.coverImageSourceUrl ?? '', { allowIdbRef: false }) || '';
  w.coverRatio = w.coverImage ? sanitizeCoverRatio(w.coverRatio) : null;
+ w.coverText = sanitizeCoverText(w.coverText);
  w.viewState = sanitizeViewState(w.viewState);
  (w.nodes || []).forEach(n => {
  if (typeof n.memo !== 'string') n.memo = '';
@@ -3084,7 +3121,50 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  },
 
- // 단일 작품 단위 클라우드 저장 (작품 문서 + 신규 이미지 + settings 메타)
+ makeConflictError(diskRev, message, expectedRevision = null) {
+ const err = new Error(message || '다른 기기 또는 탭에서 먼저 저장된 변경 사항이 있어 덮어쓰기를 중단했습니다.');
+ err.isLoreLinkConflict = true;
+ err.code = 'CONFLICT';
+ err.diskRev = diskRev;
+ err.expectedRevision = expectedRevision;
+ return err;
+ },
+
+ assertNoRevisionConflict(sData, options = {}) {
+ const { forceOverwriteConflict = false, expectedRevision = null, workData = null } = options;
+ const diskRev = (sData && typeof sData._rev === 'number' && Number.isFinite(sData._rev))
+ ? Math.max(0, Math.floor(sData._rev))
+ : 0;
+ const diskWorkRev = (workData && typeof workData._rev === 'number' && Number.isFinite(workData._rev))
+ ? Math.max(0, Math.floor(workData._rev))
+ : 0;
+
+ if (expectedRevision !== null) {
+ if (diskRev !== expectedRevision) {
+ throw this.makeConflictError(
+ diskRev,
+ '확인 이후 다른 기기 또는 탭에서 먼저 저장된 변경 사항이 감지되어 교체를 중단했습니다.',
+ expectedRevision
+ );
+ }
+ } else if (!forceOverwriteConflict) {
+ if (diskRev > storageState.revision && sData?._savedBy !== storageState.tabId) {
+ throw this.makeConflictError(
+ diskRev,
+ '다른 기기 또는 탭에서 먼저 저장된 변경 사항이 있어 덮어쓰기를 중단했습니다.'
+ );
+ }
+ if (diskWorkRev > storageState.revision && workData?._savedBy !== storageState.tabId) {
+ throw this.makeConflictError(
+ Math.max(diskRev, diskWorkRev),
+ '다른 기기에서 같은 작품이 먼저 수정되어 덮어쓰기를 중단했습니다.'
+ );
+ }
+ }
+ return { diskRev, diskWorkRev };
+ },
+
+ // 단일 작품 단위 클라우드 원자적 저장 (runTransaction으로 동시 편집 충돌 원천 차단)
  async saveWorkAsync(workId, options = {}) {
  const { forceOverwriteConflict = false } = options;
  const uid = this.getUid();
@@ -3109,58 +3189,57 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (workCopy.nodes[idx]) n.avatar = workCopy.nodes[idx].avatar;
  });
 
- let diskRev = storageState.revision;
- if (!forceOverwriteConflict) {
- const sSnap = await this.settingsDocRef(uid).get();
- if (sSnap.exists) {
- const sData = sSnap.data();
- diskRev = (typeof sData?._rev === 'number') ? Math.max(0, Math.floor(sData._rev)) : 0;
- if (diskRev > storageState.revision && sData?._savedBy !== storageState.tabId) {
- const msg = '다른 기기 또는 탭에서 먼저 저장된 변경 사항이 있어 덮어쓰기를 중단했습니다.';
- storageState.status = 'conflict';
- storageState.dirty = true;
- storageState.lastError = { code: 'CONFLICT', message: msg };
- return { ok: false, code: 'CONFLICT', diskRev, message: msg };
- }
- }
- }
-
- const nextRev = Math.max(storageState.revision, diskRev, Number(appData._rev) || 0) + 1;
- const nowTs = Date.now();
- const ops = [];
+ // 1) 신규 이미지(콘텐츠 해시 기반 불변 문서)를 트랜잭션 외부에서 선업로드
+ const imgOps = [];
  const flushedImgIds = [];
-
  const toPutImgs = new Map();
  newImages.forEach(r => toPutImgs.set(r.id, r));
  ImageStore.pendingImages.forEach((r, id) => toPutImgs.set(id, r));
  toPutImgs.forEach((rec, id) => {
- ops.push({ type: 'set', ref: this.imagesColRef(uid).doc(id), data: rec });
+ imgOps.push({ type: 'set', ref: this.imagesColRef(uid).doc(id), data: rec });
  flushedImgIds.push(id);
  });
-
- ops.push({
- type: 'set',
- ref: this.worksColRef(uid).doc(workCopy.id),
- data: { ...workCopy, _savedBy: storageState.tabId, _savedAt: nowTs }
- });
- ops.push({
- type: 'set',
- ref: this.settingsDocRef(uid),
- data: this.buildSettingsRecord(appData, nextRev)
- });
-
- await this.commitBatchedOps(ops);
-
+ if (imgOps.length) {
+ await this.commitBatchedOps(imgOps);
  flushedImgIds.forEach(id => ImageStore.pendingImages.delete(id));
- appData._rev = nextRev;
- storageState.revision = nextRev;
+ }
+
+ // 2) settings + work 문서 읽기·버전 검증·쓰기를 단일 Firestore 트랜잭션으로 원자적 실행
+ const db = this.getDb();
+ const settingsRef = this.settingsDocRef(uid);
+ const workRef = this.worksColRef(uid).doc(workCopy.id);
+
+ const txResult = await db.runTransaction(async (tx) => {
+ const [sSnap, wSnap] = await Promise.all([tx.get(settingsRef), tx.get(workRef)]);
+ const sData = sSnap.exists ? sSnap.data() : null;
+ const wData = wSnap.exists ? wSnap.data() : null;
+ const { diskRev, diskWorkRev } = this.assertNoRevisionConflict(sData, {
+ forceOverwriteConflict,
+ workData: wData
+ });
+
+ const nextRev = Math.max(storageState.revision, diskRev, diskWorkRev, Number(appData._rev) || 0) + 1;
+ const nowTs = Date.now();
+ tx.set(workRef, { ...workCopy, _rev: nextRev, _savedBy: storageState.tabId, _savedAt: nowTs });
+ tx.set(settingsRef, this.buildSettingsRecord(appData, nextRev));
+ return { nextRev, nowTs };
+ });
+
+ appData._rev = txResult.nextRev;
+ storageState.revision = txResult.nextRev;
  storageState.status = 'ready';
  storageState.lastError = null;
- storageState.lastSavedAt = nowTs;
+ storageState.lastSavedAt = txResult.nowTs;
  storageState.lastSavedLabel = formatNowTime();
  storageState.blobCount = ImageStore.urlCache.size;
- return { ok: true, revision: nextRev, scope: 'work', workId };
+ return { ok: true, revision: txResult.nextRev, scope: 'work', workId };
  } catch (err) {
+ if (err && err.isLoreLinkConflict) {
+ storageState.status = 'conflict';
+ storageState.dirty = true;
+ storageState.lastError = { code: 'CONFLICT', message: err.message };
+ return { ok: false, code: 'CONFLICT', diskRev: err.diskRev, message: err.message };
+ }
  console.error('Firestore work save error:', err);
  const { code, message } = this.classifyStorageError(err);
  storageState.status = code === 'OFFLINE' ? 'offline' : 'error';
@@ -3172,7 +3251,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  },
 
- // 전체 상태 클라우드 배치 저장 (작품 추가·복제·삭제·순서변경·복구·초기화)
+ // 전체 상태 클라우드 저장 (스냅샷 최우선 커밋 · 소규모 원자적 트랜잭션 · 대량 쓰기 후삭제 안전 순서)
  async saveFullAsync(data, options = {}) {
  const {
  forceOverwriteConflict = false,
@@ -3191,34 +3270,16 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
 
  this.isWritingCount += 1;
+ let snapshotSaved = false;
+ let settingsCommittedRev = null;
  try {
- const allNewImgs = await this.extractAllInlineImages(data);
- const [settingsSnap, worksSnap, trashSnap] = await Promise.all([
- this.settingsDocRef(uid).get(),
- this.worksColRef(uid).get(),
- this.trashColRef(uid).get()
- ]);
+ const db = this.getDb();
+ const settingsRef = this.settingsDocRef(uid);
+ const snapshotRef = this.snapshotDocRef(uid);
+ const needSnapshot = Boolean(preRestoreSnapshot && !allowWithoutSnapshot);
 
- const sData = settingsSnap.exists ? settingsSnap.data() : null;
- const diskRev = (sData && typeof sData._rev === 'number') ? Math.max(0, Math.floor(sData._rev)) : 0;
-
- if (expectedRevision !== null) {
- if (diskRev !== expectedRevision) {
- const msg = '확인 이후 다른 기기 또는 탭에서 먼저 저장된 변경 사항이 감지되어 교체를 중단했습니다.';
- storageState.status = 'conflict';
- storageState.dirty = true;
- storageState.lastError = { code: 'CONFLICT', message: msg };
- return { ok: false, code: 'CONFLICT', diskRev, expectedRevision, message: msg };
- }
- } else if (!forceOverwriteConflict && diskRev > storageState.revision && sData?._savedBy !== storageState.tabId) {
- const msg = '다른 기기 또는 탭에서 먼저 저장된 변경 사항이 있어 덮어쓰기를 중단했습니다.';
- storageState.status = 'conflict';
- storageState.dirty = true;
- storageState.lastError = { code: 'CONFLICT', message: msg };
- return { ok: false, code: 'CONFLICT', diskRev, message: msg };
- }
-
- if (preRestoreSnapshot && !allowWithoutSnapshot) {
+ // 0) 복구용 스냅샷 크기 사전 검증 (초과 시 아무것도 수정하지 않고 즉시 중단)
+ if (needSnapshot) {
  const snapBytes = new TextEncoder().encode(JSON.stringify(preRestoreSnapshot)).length;
  if (snapBytes > 850000) {
  const msg = '직전 스냅샷 크기가 클라우드 단일 문서 한도(1MB)를 초과합니다. 먼저 현재 기록을 JSON 파일로 내려받아 보관해 주세요.';
@@ -3226,85 +3287,207 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  }
 
- const nextRev = Math.max(storageState.revision, diskRev, Number(data._rev) || 0) + 1;
- const nowTs = Date.now();
- const ops = [];
- const flushedImgIds = [];
+ // 1) 현재 원격 상태 조회 및 초기 리비전 충돌 검사
+ const allNewImgs = await this.extractAllInlineImages(data);
+ const [settingsSnap, worksSnap, trashSnap] = await Promise.all([
+ settingsRef.get(),
+ this.worksColRef(uid).get(),
+ this.trashColRef(uid).get()
+ ]);
 
- allNewImgs.forEach(rec => {
- ops.push({ type: 'set', ref: this.imagesColRef(uid).doc(rec.id), data: rec });
- flushedImgIds.push(rec.id);
- });
-
- const activeWorkIds = new Set((data.works || []).map(w => w.id));
- worksSnap.docs.forEach(docSnap => {
- if (!activeWorkIds.has(docSnap.id)) ops.push({ type: 'delete', ref: docSnap.ref });
- });
- (data.works || []).forEach(w => {
- ops.push({
- type: 'set',
- ref: this.worksColRef(uid).doc(w.id),
- data: { ...JSON.parse(JSON.stringify(w)), _savedBy: storageState.tabId, _savedAt: nowTs }
- });
+ const initialSettings = settingsSnap.exists ? settingsSnap.data() : null;
+ const { diskRev: preCheckDiskRev } = this.assertNoRevisionConflict(initialSettings, {
+ forceOverwriteConflict,
+ expectedRevision
  });
 
- const activeTrashIds = new Set((data.trashedWorks || []).map(w => w.id));
- trashSnap.docs.forEach(docSnap => {
- if (!activeTrashIds.has(docSnap.id)) ops.push({ type: 'delete', ref: docSnap.ref });
+ // 2) 스냅샷이 필요한 경우: 기존 작품/휴지통에 손대기 전에 스냅샷을 최우선 단독 트랜잭션으로 확정 보관
+ if (needSnapshot) {
+ try {
+ await db.runTransaction(async (tx) => {
+ const liveSnap = await tx.get(settingsRef);
+ const liveSettings = liveSnap.exists ? liveSnap.data() : null;
+ this.assertNoRevisionConflict(liveSettings, {
+ forceOverwriteConflict,
+ expectedRevision
  });
- (data.trashedWorks || []).forEach(tw => {
- ops.push({
- type: 'set',
- ref: this.trashColRef(uid).doc(tw.id),
- data: { ...JSON.parse(JSON.stringify(tw)), _savedBy: storageState.tabId, _savedAt: nowTs }
+ tx.set(snapshotRef, preRestoreSnapshot);
  });
- });
-
- ops.push({
- type: 'set',
- ref: this.settingsDocRef(uid),
- data: this.buildSettingsRecord(data, nextRev)
- });
-
- if (preRestoreSnapshot && !allowWithoutSnapshot) {
- ops.push({
- type: 'set',
- ref: this.snapshotDocRef(uid),
- data: preRestoreSnapshot
- });
+ snapshotSaved = true;
+ } catch (snapErr) {
+ if (snapErr && snapErr.isLoreLinkConflict) throw snapErr;
+ const classified = this.classifyStorageError(snapErr);
+ const msg = '복구용 스냅샷을 클라우드에 먼저 저장하지 못해 교체를 중단했습니다. 기존 작품은 삭제되지 않았습니다.';
+ storageState.status = classified.code === 'OFFLINE' ? 'offline' : 'error';
+ storageState.dirty = true;
+ storageState.lastError = { code: 'SNAPSHOT_WRITE_FAILED', message: msg };
+ return { ok: false, code: 'SNAPSHOT_WRITE_FAILED', cause: classified.code, snapshotFailed: true, message: msg };
+ }
  }
 
+ // 3) 신규 이미지(콘텐츠 해시 문서) 선업로드 (비파괴적 추가 쓰기)
+ const imgOps = [];
+ const flushedImgIds = [];
+ allNewImgs.forEach(rec => {
+ imgOps.push({ type: 'set', ref: this.imagesColRef(uid).doc(rec.id), data: rec });
+ flushedImgIds.push(rec.id);
+ });
+ if (imgOps.length) {
+ await this.commitBatchedOps(imgOps);
+ flushedImgIds.forEach(id => ImageStore.pendingImages.delete(id));
+ }
+
+ // 4) 쓰기(set) 목록과 삭제(delete) 목록 분리 구성
+ const activeWorkIds = new Set((data.works || []).map(w => w.id));
+ const activeTrashIds = new Set((data.trashedWorks || []).map(w => w.id));
+ const deleteWorkRefs = [];
+ worksSnap.docs.forEach(docSnap => {
+ if (!activeWorkIds.has(docSnap.id)) deleteWorkRefs.push(docSnap.ref);
+ });
+ const deleteTrashRefs = [];
+ trashSnap.docs.forEach(docSnap => {
+ if (!activeTrashIds.has(docSnap.id)) deleteTrashRefs.push(docSnap.ref);
+ });
+
+ const workCopies = (data.works || []).map(w => JSON.parse(JSON.stringify(w)));
+ const trashCopies = (data.trashedWorks || []).map(tw => JSON.parse(JSON.stringify(tw)));
+ const totalMainOps = workCopies.length + trashCopies.length + deleteWorkRefs.length + deleteTrashRefs.length + 1;
+
+ let finalRev = Math.max(storageState.revision, preCheckDiskRev, Number(data._rev) || 0) + 1;
+ let finalSavedAt = Date.now();
+
+ if (totalMainOps <= 450) {
+ // 5-A) 450건 이하: 버전 검증·신규 쓰기·구문서 삭제·settings 갱신을 단일 원자적 트랜잭션으로 실행
+ const txRes = await db.runTransaction(async (tx) => {
+ const liveSnap = await tx.get(settingsRef);
+ const liveSettings = liveSnap.exists ? liveSnap.data() : null;
+ const { diskRev } = this.assertNoRevisionConflict(liveSettings, {
+ forceOverwriteConflict,
+ expectedRevision
+ });
+ const nextRev = Math.max(storageState.revision, diskRev, Number(data._rev) || 0) + 1;
+ const nowTs = Date.now();
+
+ workCopies.forEach(w => {
+ tx.set(this.worksColRef(uid).doc(w.id), { ...w, _rev: nextRev, _savedBy: storageState.tabId, _savedAt: nowTs });
+ });
+ trashCopies.forEach(tw => {
+ tx.set(this.trashColRef(uid).doc(tw.id), { ...tw, _rev: nextRev, _savedBy: storageState.tabId, _savedAt: nowTs });
+ });
+ deleteWorkRefs.forEach(ref => tx.delete(ref));
+ deleteTrashRefs.forEach(ref => tx.delete(ref));
+ tx.set(settingsRef, this.buildSettingsRecord(data, nextRev));
+ return { nextRev, nowTs };
+ });
+ finalRev = txRes.nextRev;
+ finalSavedAt = txRes.nowTs;
+ settingsCommittedRev = finalRev;
+ } else {
+ // 5-B) 450건 초과 대량 복구/초기화:
+ //      (1) 신규/갱신 문서 먼저 쓰기 -> (2) settings 트랜잭션 원자적 검증·갱신 -> (3) 구문서 삭제를 맨 마지막에 실행
+ //      * 이미 Step 2에서 스냅샷이 확정 보관되었으므로 중간 오류 시에도 데이터 유실 없이 복원 가능
+ const stageTs = Date.now();
+ const setOps = [];
+ workCopies.forEach(w => {
+ setOps.push({
+ type: 'set',
+ ref: this.worksColRef(uid).doc(w.id),
+ data: { ...w, _rev: finalRev, _savedBy: storageState.tabId, _savedAt: stageTs }
+ });
+ });
+ trashCopies.forEach(tw => {
+ setOps.push({
+ type: 'set',
+ ref: this.trashColRef(uid).doc(tw.id),
+ data: { ...tw, _rev: finalRev, _savedBy: storageState.tabId, _savedAt: stageTs }
+ });
+ });
+ if (setOps.length) {
+ await this.commitBatchedOps(setOps);
+ }
+
+ const txRes = await db.runTransaction(async (tx) => {
+ const liveSnap = await tx.get(settingsRef);
+ const liveSettings = liveSnap.exists ? liveSnap.data() : null;
+ const { diskRev } = this.assertNoRevisionConflict(liveSettings, {
+ forceOverwriteConflict,
+ expectedRevision
+ });
+ const nextRev = Math.max(storageState.revision, diskRev, Number(data._rev) || 0) + 1;
+ const nowTs = Date.now();
+ tx.set(settingsRef, this.buildSettingsRecord(data, nextRev));
+ return { nextRev, nowTs };
+ });
+ finalRev = txRes.nextRev;
+ finalSavedAt = txRes.nowTs;
+ settingsCommittedRev = finalRev;
+
+ // 구문서 삭제는 스냅샷·신규문서·설정이 모두 확정된 맨 마지막 단계에서만 수행
+ const deleteOps = [
+ ...deleteWorkRefs.map(ref => ({ type: 'delete', ref })),
+ ...deleteTrashRefs.map(ref => ({ type: 'delete', ref }))
+ ];
+ if (deleteOps.length) {
+ await this.commitBatchedOps(deleteOps);
+ }
+ }
+
+ // 6) 미참조 고아 이미지는 본문 저장 성공 뒤 최후 단계에서 안전 정리 (실패해도 본문 저장은 유지)
  if (pruneOrphanBlobs) {
+ try {
  const imgSnap = await this.imagesColRef(uid).get();
  const keepIds = ImageStore.collectReferencedIds(data);
  ImageStore.protectedIds.forEach(id => keepIds.add(id));
+ const orphanOps = [];
  imgSnap.docs.forEach(docSnap => {
- if (!keepIds.has(docSnap.id)) ops.push({ type: 'delete', ref: docSnap.ref });
+ if (!keepIds.has(docSnap.id)) orphanOps.push({ type: 'delete', ref: docSnap.ref });
  });
+ if (orphanOps.length) await this.commitBatchedOps(orphanOps);
+ } catch (pruneErr) {
+ console.warn('Orphan image cleanup deferred:', pruneErr);
+ }
  }
 
- await this.commitBatchedOps(ops);
-
- flushedImgIds.forEach(id => ImageStore.pendingImages.delete(id));
- data._rev = nextRev;
- storageState.revision = nextRev;
+ data._rev = finalRev;
+ storageState.revision = finalRev;
  storageState.status = 'ready';
  storageState.lastError = null;
- storageState.lastSavedAt = nowTs;
+ storageState.lastSavedAt = finalSavedAt;
  storageState.lastSavedLabel = formatNowTime();
  ImageStore.revokeUnusedUrls(data);
- return { ok: true, revision: nextRev, scope: 'full', snapshotSaved: Boolean(preRestoreSnapshot && !allowWithoutSnapshot) };
+ return { ok: true, revision: finalRev, scope: 'full', snapshotSaved };
  } catch (err) {
+ if (err && err.isLoreLinkConflict) {
+ storageState.status = 'conflict';
+ storageState.dirty = true;
+ storageState.lastError = { code: 'CONFLICT', message: err.message };
+ return {
+ ok: false,
+ code: 'CONFLICT',
+ diskRev: err.diskRev,
+ expectedRevision: err.expectedRevision,
+ snapshotSaved,
+ message: err.message
+ };
+ }
  console.error('Firestore full save error:', err);
  const { code, message } = this.classifyStorageError(err);
+ if (settingsCommittedRev !== null) {
+ storageState.revision = settingsCommittedRev;
+ }
  storageState.status = code === 'OFFLINE' ? 'offline' : 'error';
  storageState.dirty = true;
- storageState.lastError = { code, message };
+ const finalMsg = settingsCommittedRev !== null
+ ? '새 기록과 복구용 스냅샷은 저장되었으나 기존 항목 정리 중 네트워크 오류가 발생했습니다. 잠시 후 새로고침하거나 스냅샷에서 복원할 수 있습니다.'
+ : message;
+ storageState.lastError = { code, message: finalMsg };
  return {
  ok: false,
  code,
- message,
- snapshotFailed: Boolean(preRestoreSnapshot && !allowWithoutSnapshot && code === 'QUOTA_EXCEEDED')
+ message: finalMsg,
+ partialCleanup: settingsCommittedRev !== null,
+ snapshotSaved,
+ snapshotFailed: Boolean(preRestoreSnapshot && !allowWithoutSnapshot && !snapshotSaved && code === 'QUOTA_EXCEEDED')
  };
  } finally {
  this.isWritingCount = Math.max(0, this.isWritingCount - 1);
@@ -4635,33 +4818,34 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const frameClass = getMediaFrameClass(work.media);
  const depthPx = getBookDepthPx(work);
  const isBookLike = work.media === '책' || work.media === '만화';
+ const isPreview = variant === 'preview';
+ const isThumb = variant === 'thumb';
+ const isPoster = variant === 'poster';
+ const displayTitle = (work.title || '').trim() || '작품 제목';
 
  const sizeClass =
- variant === 'poster' ? 'w-[150px] sm:w-[168px] aspect-[0.69/1]' :
- variant === 'thumb' ? 'w-[50px] h-[72px]' :
+ isPoster ? 'w-[150px] sm:w-[168px] aspect-[0.69/1]' :
+ isThumb ? 'w-[50px] h-[72px]' :
+ isPreview ? 'cover-preview-size' :
  work.media === '드라마' ? 'w-full aspect-[0.68/1]' :
  work.media === '게임' ? 'w-full aspect-[0.74/1]' :
  'w-full aspect-[0.70/1]';
 
- const ribbonHtml = (work.status === '감상 중' && isBookLike && variant !== 'thumb')
- ? '<div class="bookmark-ribbon"></div>'
- : '';
-
- // 표지 이미지가 등록된 경우 (자유 비율 coverRatio 지원)
+ // 표지 이미지가 등록된 경우 (자유 비율 coverRatio 지원, 빨간 책갈피 제거)
  const safeCoverUrl = ImageStore.resolveDisplayUrl(work.coverImage);
- if (safeCoverUrl) {
+ if (safeCoverUrl && !isPreview) {
  const customRatio = sanitizeCoverRatio(work.coverRatio);
  let customSizeClass = sizeClass;
  let customSizeStyle = `background: ${pal.colors[1]};`;
  if (customRatio) {
- if (variant === 'poster') {
+ if (isPoster) {
  const maxW = 216;
  const maxH = 224;
  const pw = customRatio >= 1 ? maxW : Math.max(118, Math.min(maxW, Math.round(maxH * customRatio)));
  const ph = customRatio >= 1 ? Math.max(116, Math.round(maxW / customRatio)) : maxH;
  customSizeClass = '';
  customSizeStyle += ` width: ${pw}px; height: ${ph}px;`;
- } else if (variant === 'thumb') {
+ } else if (isThumb) {
  const maxTw = 52;
  const maxTh = 72;
  const tw = customRatio >= (maxTw / maxTh) ? maxTw : Math.max(30, Math.round(maxTh * customRatio));
@@ -4676,20 +4860,19 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  return `
  <div class="cover-wrap ${variant === 'shelf' ? 'w-full block' : ''}" style="--book-depth: ${depthPx}px;">
- ${ribbonHtml}
  <div class="${frameClass} relative ${customSizeClass} overflow-hidden" style="${customSizeStyle}">
- <img src="${escapeHtml(safeCoverUrl)}" alt="${escapeHtml(work.title)}"
+ <img src="${escapeHtml(safeCoverUrl)}" alt="${escapeHtml(displayTitle)}"
  class="w-full h-full object-cover block"
  onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
  <div style="display:none; background: linear-gradient(155deg, ${pal.colors[0]}, ${pal.colors[1]}, ${pal.colors[2]});"
  class="w-full h-full p-2.5 flex-col justify-end text-white font-bold text-xs">
- ${escapeHtml(work.title)}
+ ${escapeHtml(displayTitle)}
  </div>
- ${work.media === '드라마' && variant !== 'thumb' ? `
+ ${work.media === '드라마' && !isThumb ? `
  <div class="absolute top-0 inset-x-0 h-[13px] bg-black/55 backdrop-blur-[2px] border-b border-white/15 flex items-center justify-center">
  <span class="text-[6.5px] font-semibold tracking-[0.22em] text-white/80">SERIES</span>
  </div>` : ''}
- ${work.media === '게임' && variant !== 'thumb' ? `
+ ${work.media === '게임' && !isThumb ? `
  <div class="absolute top-0 inset-x-0 h-[12px] bg-black/55 border-b border-white/15 flex items-center px-2">
  <span class="text-[6.5px] font-semibold tracking-[0.16em] text-white/80">GAME</span>
  </div>` : ''}
@@ -4698,77 +4881,61 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  `;
  }
 
- // 기본 에디토리얼 커버 (매체별 질감)
+ // 기본 에디토리얼 커버 (매체별 질감 · 기타 테두리 박스 제거 · 자유 글자 위치/크기 반영)
  let topStrip = '';
  if (work.media === '드라마') {
- topStrip = `<div class="w-full ${variant === 'thumb' ? 'h-[7px]' : 'h-[14px]'} bg-black/45 border-b border-white/15 flex items-center justify-center shrink-0">
- ${variant === 'thumb' ? '' : '<span class="text-[6.5px] font-semibold tracking-[0.22em] text-white/75">SERIES</span>'}
+ topStrip = `<div class="w-full ${isThumb ? 'h-[7px]' : isPreview ? 'h-[12px]' : 'h-[14px]'} bg-black/45 border-b border-white/15 flex items-center justify-center shrink-0">
+ ${isThumb ? '' : '<span class="text-[6.5px] font-semibold tracking-[0.22em] text-white/75">SERIES</span>'}
  </div>`;
  } else if (work.media === '게임') {
- topStrip = `<div class="w-full ${variant === 'thumb' ? 'h-[6px]' : 'h-[13px]'} bg-black/45 border-b border-white/15 flex items-center justify-between px-2 shrink-0">
- ${variant === 'thumb' ? '' : '<span class="text-[6.5px] font-semibold tracking-[0.16em] text-white/75">EDITION</span><span class="w-1.5 h-1.5 rounded-full bg-white/50"></span>'}
+ topStrip = `<div class="w-full ${isThumb ? 'h-[6px]' : isPreview ? 'h-[12px]' : 'h-[13px]'} bg-black/45 border-b border-white/15 flex items-center justify-between px-2 shrink-0">
+ ${isThumb ? '' : '<span class="text-[6.5px] font-semibold tracking-[0.16em] text-white/75">EDITION</span><span class="w-1.5 h-1.5 rounded-full bg-white/50"></span>'}
  </div>`;
  }
 
  const isOther = !['책', '만화', '드라마', '게임'].includes(work.media);
- const innerPad = variant === 'thumb' ? 'p-1.5' : variant === 'poster' ? 'p-4' : 'p-2.5';
- const leftOffset = isOther ? (variant === 'thumb' ? 'pl-3' : 'pl-5') : isBookLike ? (variant === 'thumb' ? 'pl-2.5' : 'pl-3.5') : '';
- const titleSize = variant === 'thumb' ? 'text-[8.5px]' : variant === 'poster' ? 'text-[17px]' : 'text-[12px]';
-
+ const innerPad = isThumb ? 'p-1.5' : isPoster ? 'p-4' : 'p-2.5';
+ const leftOffset = isOther ? (isThumb ? 'pl-3' : 'pl-5') : isBookLike ? (isThumb ? 'pl-2.5' : 'pl-3.5') : '';
  const titleInk = pal.textColor || '#FFFFFF';
- const plateStyle = pal.isLight
- ? 'border-slate-900/15 bg-white/55'
- : 'border-white/25 bg-white/10';
+ const ct = getEffectiveCoverText(work);
 
- // 기타(노트/바인더)용 라벨 플레이트 디자인
- if (isOther && variant !== 'thumb') {
- return `
- <div class="cover-wrap ${variant === 'shelf' ? 'w-full block' : ''}">
- <div class="${frameClass} relative ${sizeClass} overflow-hidden flex flex-col justify-between ${innerPad} ${leftOffset}"
- style="background: linear-gradient(155deg, ${pal.colors[0]} 0%, ${pal.colors[1]} 60%, ${pal.colors[2]} 100%);">
- <div class="text-[7px] font-semibold tracking-[0.16em] uppercase opacity-75" style="color: ${pal.accent};">
- ${escapeHtml(work.media)} · NOTE
- </div>
- <div class="my-auto rounded-md px-2.5 py-2 border ${plateStyle} backdrop-blur-[2px]">
- <div class="${titleSize} font-bold leading-snug break-keep line-clamp-3" style="color: ${titleInk};">
- ${escapeHtml(work.title)}
- </div>
- </div>
- <div class="flex items-center justify-between text-[7px] opacity-70" style="color: ${pal.accent};">
- <span>ARCHIVE</span>
- <span>${work.nodes?.length || 0}P</span>
- </div>
- </div>
- </div>
- `;
- }
+ const baseFontPx = isPoster ? 17 : isPreview ? 12.5 : 12;
+ const titleFontPx = Number((baseFontPx * ct.scale).toFixed(1));
+ const dragCueClass = isPreview ? (pal.isLight ? 'cover-text-draggable-dark' : 'cover-text-draggable') : '';
+ const eyebrowText = isOther ? `${work.media} · NOTE` : work.media;
+ const footerLeft = isOther ? 'ARCHIVE' : 'LORELINK';
+ const footerRight = isOther ? `${work.nodes?.length || 0}P` : `${work.nodes?.length || 0} · ${work.edges?.length || 0}`;
 
  return `
  <div class="cover-wrap ${variant === 'shelf' ? 'w-full block' : ''}" style="--book-depth: ${depthPx}px;">
- ${ribbonHtml}
  <div class="${frameClass} relative ${sizeClass} overflow-hidden flex flex-col justify-between"
  style="background: linear-gradient(155deg, ${pal.colors[0]} 0%, ${pal.colors[1]} 58%, ${pal.colors[2]} 100%);">
  ${topStrip}
- <div class="relative z-[2] flex-1 flex flex-col justify-between ${innerPad} ${leftOffset}">
- ${variant === 'thumb' ? `
- <div class="mt-auto ${titleSize} font-bold leading-tight line-clamp-2 break-keep" style="color: ${titleInk};">
- ${escapeHtml(work.title)}
+ <div class="relative z-[2] flex-1 flex flex-col justify-between min-h-0 ${innerPad} ${leftOffset}">
+ ${isThumb ? `
+ <div class="mt-auto text-[8.5px] font-bold leading-tight line-clamp-2 break-keep" style="color: ${titleInk}; text-align: ${ct.align};">
+ ${escapeHtml(displayTitle)}
  </div>
  ` : `
- <div>
+ <div class="shrink-0 pointer-events-none select-none">
  <div class="text-[7px] font-semibold tracking-[0.15em] uppercase opacity-75 truncate" style="color: ${pal.accent};">
- ${escapeHtml(work.media)}
+ ${escapeHtml(eyebrowText)}
  </div>
- <div class="w-4 h-[1px] mt-1.5 opacity-45" style="background: ${pal.accent};"></div>
+ ${!isOther ? `<div class="w-4 h-[1px] mt-1.5 opacity-45" style="background: ${pal.accent};"></div>` : ''}
  </div>
- <div class="my-auto py-1">
- <div class="${titleSize} font-bold leading-[1.24] tracking-tight break-keep line-clamp-3" style="color: ${titleInk};">
- ${escapeHtml(work.title)}
+ <div data-cover-text-zone="true" class="relative flex-1 min-h-0 my-0.5">
+ ${isPreview ? `
+ <span id="wf-guide-x" class="hidden pointer-events-none absolute top-0 bottom-0 left-1/2 w-px" style="background: ${pal.isLight ? 'rgba(15,23,42,0.35)' : 'rgba(255,255,255,0.45)'};"></span>
+ <span id="wf-guide-y" class="hidden pointer-events-none absolute left-0 right-0 top-1/2 h-px" style="background: ${pal.isLight ? 'rgba(15,23,42,0.35)' : 'rgba(255,255,255,0.45)'};"></span>
+ ` : ''}
+ <div data-cover-text-el="true" class="absolute max-w-full font-bold leading-[1.24] tracking-tight break-keep cover-line-clamp-4 select-none ${dragCueClass}"
+ style="left: ${ct.x}%; top: ${ct.y}%; transform: translate(-${ct.x}%, -${ct.y}%); width: max-content; max-width: 100%; text-align: ${ct.align}; font-size: ${titleFontPx}px; color: ${titleInk};">
+ ${escapeHtml(displayTitle)}
  </div>
  </div>
- <div class="flex items-center justify-between text-[7px] font-medium opacity-70" style="color: ${pal.accent};">
- <span>LORELINK</span>
- <span>${work.nodes?.length || 0} · ${work.edges?.length || 0}</span>
+ <div class="shrink-0 flex items-center justify-between text-[7px] font-medium opacity-70 pointer-events-none select-none" style="color: ${pal.accent};">
+ <span>${footerLeft}</span>
+ <span>${footerRight}</span>
  </div>
  `}
  </div>
@@ -6244,6 +6411,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  let coverImage = editing ? (editing.coverImage || '') : '';
  let coverImageSourceUrl = editing ? (editing.coverImageSourceUrl || (coverImage.startsWith('http') ? coverImage : '')) : '';
  let coverRatio = editing && coverImage ? sanitizeCoverRatio(editing.coverRatio) : null;
+ let coverText = getEffectiveCoverText(editing);
  let lastConfirmedCover = coverImage;
  let lastConfirmedSourceUrl = coverImageSourceUrl;
  let lastConfirmedRatio = coverRatio;
@@ -6257,6 +6425,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  let activeImageOps = 0;
  let urlInputTimer = null;
  let pendingUrlError = '';
+ let isWorkSubmitting = false;
+ const draftNewWorkId = editing ? editing.id : ('work_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+ const draftStarterNodeId = 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
  const draftProtectedRefs = new Set();
 
  const modalSession = openModal(`
@@ -6369,13 +6540,63 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
  </div>
 
- <!-- 8가지 기본 단색 커버 톤 + 직접 선택 팔레트 (표지 이미지가 없을 때 표시) -->
- <div id="wf-cover-tone-wrap" class="mt-2.5 px-1 space-y-2">
+ <!-- 8가지 기본 단색 커버 톤 + 표지 글자 위치·크기 편집기 (표지 이미지가 없을 때 표시) -->
+ <div id="wf-cover-tone-wrap" class="mt-2.5 px-1 space-y-3">
+ <div class="space-y-2">
  <div class="flex items-center justify-between">
  <span class="text-[11.5px] font-medium" style="color: var(--text-muted);">기본 커버 톤</span>
  <span id="wf-tone-name" class="text-[11px] font-semibold" style="color: var(--text-secondary);"></span>
  </div>
  <div id="wf-color-swatches" class="flex flex-wrap items-center gap-2"></div>
+ </div>
+
+ <!-- 실시간 표지 글자 위치 · 크기 조절 스튜디오 -->
+ <div class="p-3 rounded-2xl border space-y-2.5" style="background: var(--bg-subtle); border-color: var(--border-hairline);">
+ <div class="flex items-center justify-between gap-2">
+ <span class="text-[11.5px] font-bold" style="color: var(--text-secondary);">표지 글자 위치 · 크기</span>
+ <button type="button" id="wf-text-reset" class="text-[10.5px] font-semibold underline" style="color: var(--text-muted);">기본값</button>
+ </div>
+
+ <div class="flex items-center gap-3.5">
+ <!-- 좌측: 직접 드래그 가능한 라이브 북커버 -->
+ <div id="wf-text-stage" class="shrink-0 select-none cursor-grab active:cursor-grabbing" style="touch-action: none;" title="글자를 끌어 원하는 위치로 이동하세요"></div>
+
+ <!-- 우측: 정렬 · 상/중/하 · 글자 크기 조절 -->
+ <div class="flex-1 min-w-0 space-y-2.5">
+ <div>
+ <div class="text-[10.5px] font-semibold mb-1" style="color: var(--text-muted);">가로 정렬 · 위치</div>
+ <div class="grid grid-cols-3 gap-1">
+ <button type="button" data-ct-align="left" class="h-7 rounded-lg text-[11px] font-bold border transition active:scale-95">좌</button>
+ <button type="button" data-ct-align="center" class="h-7 rounded-lg text-[11px] font-bold border transition active:scale-95">중</button>
+ <button type="button" data-ct-align="right" class="h-7 rounded-lg text-[11px] font-bold border transition active:scale-95">우</button>
+ </div>
+ </div>
+
+ <div>
+ <div class="text-[10.5px] font-semibold mb-1" style="color: var(--text-muted);">세로 위치</div>
+ <div class="grid grid-cols-3 gap-1">
+ <button type="button" data-ct-valign="top" class="h-7 rounded-lg text-[11px] font-bold border transition active:scale-95">상</button>
+ <button type="button" data-ct-valign="middle" class="h-7 rounded-lg text-[11px] font-bold border transition active:scale-95">중</button>
+ <button type="button" data-ct-valign="bottom" class="h-7 rounded-lg text-[11px] font-bold border transition active:scale-95">하</button>
+ </div>
+ </div>
+
+ <div>
+ <div class="flex items-center justify-between text-[10.5px] font-semibold mb-1" style="color: var(--text-muted);">
+ <span>글자 크기</span>
+ <span id="wf-text-scale-lbl" style="color: var(--text-secondary);">100%</span>
+ </div>
+ <input id="wf-text-scale" type="range" min="70" max="160" step="5" value="${Math.round(coverText.scale * 100)}"
+ class="w-full" style="accent-color: var(--accent-solid);" />
+ </div>
+ </div>
+ </div>
+
+ <div class="flex items-center justify-between text-[10px]" style="color: var(--text-muted);">
+ <span>표지 위 글자를 직접 끌어 자유롭게 옮길 수 있습니다</span>
+ <span id="wf-text-coord-lbl" class="font-mono shrink-0"></span>
+ </div>
+ </div>
  </div>
  </div>
 
@@ -6443,7 +6664,51 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (toneWrap) toneWrap.classList.remove('hidden');
  const tn = document.getElementById('wf-tone-name');
  if (tn) tn.textContent = pal.name;
+ renderTextStage();
  }
+ }
+
+ function syncCoverTextControls() {
+ const scaleInp = document.getElementById('wf-text-scale');
+ const scaleLbl = document.getElementById('wf-text-scale-lbl');
+ const coordLbl = document.getElementById('wf-text-coord-lbl');
+ const pct = Math.round(coverText.scale * 100);
+ if (scaleInp && Number(scaleInp.value) !== pct) scaleInp.value = String(pct);
+ if (scaleLbl) scaleLbl.textContent = `${pct}%`;
+ if (coordLbl) coordLbl.textContent = `${Math.round(coverText.x)}%, ${Math.round(coverText.y)}%`;
+
+ document.querySelectorAll('[data-ct-align]').forEach(btn => {
+ const act = btn.dataset.ctAlign === coverText.align;
+ btn.style.background = act ? 'var(--accent-solid)' : 'var(--bg-elevated)';
+ btn.style.color = act ? 'var(--accent-solid-fg)' : 'var(--text-secondary)';
+ btn.style.borderColor = act ? 'var(--accent-solid)' : 'var(--border-hairline)';
+ });
+
+ const curV = coverText.y <= 20 ? 'top' : coverText.y >= 80 ? 'bottom' : (Math.abs(coverText.y - 50) <= 12 ? 'middle' : '');
+ document.querySelectorAll('[data-ct-valign]').forEach(btn => {
+ const act = btn.dataset.ctValign === curV;
+ btn.style.background = act ? 'var(--accent-solid)' : 'var(--bg-elevated)';
+ btn.style.color = act ? 'var(--accent-solid-fg)' : 'var(--text-secondary)';
+ btn.style.borderColor = act ? 'var(--accent-solid)' : 'var(--border-hairline)';
+ });
+ }
+
+ function renderTextStage() {
+ const stage = document.getElementById('wf-text-stage');
+ if (!stage) return;
+ const liveTitle = (document.getElementById('wf-title')?.value || '').trim() || '작품 제목';
+ const previewWork = {
+ title: liveTitle,
+ media: selectedMedia,
+ status: selectedStatus,
+ coverColor: selectedColor,
+ coverImage: '',
+ coverText,
+ nodes: editing ? editing.nodes : [],
+ edges: editing ? editing.edges : []
+ };
+ stage.innerHTML = renderCoverArtHTML(previewWork, 'preview');
+ syncCoverTextControls();
  }
 
  function renderMediaPills() {
@@ -6570,6 +6835,111 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  renderColorSwatches();
  refreshPreview();
 
+ // 제목 입력 시 실시간 표지 미리보기 동기화
+ document.getElementById('wf-title').addEventListener('input', () => {
+ if (!coverImage) renderTextStage();
+ });
+
+ // 표지 글자 정렬 · 세로 위치 · 크기 · 초기화 컨트롤 바인딩
+ document.querySelectorAll('[data-ct-align]').forEach(btn => {
+ btn.onclick = () => {
+ const a = btn.dataset.ctAlign;
+ coverText.align = a;
+ coverText.x = a === 'left' ? 0 : a === 'center' ? 50 : 100;
+ renderTextStage();
+ };
+ });
+ document.querySelectorAll('[data-ct-valign]').forEach(btn => {
+ btn.onclick = () => {
+ const v = btn.dataset.ctValign;
+ coverText.y = v === 'top' ? 6 : v === 'middle' ? 50 : 94;
+ renderTextStage();
+ };
+ });
+ document.getElementById('wf-text-scale').oninput = (e) => {
+ coverText.scale = Number((Number(e.target.value) / 100).toFixed(2));
+ renderTextStage();
+ };
+ document.getElementById('wf-text-reset').onclick = () => {
+ coverText = { ...DEFAULT_COVER_TEXT };
+ renderTextStage();
+ };
+
+ // 표지 미리보기 위 직접 드래그로 글자 X·Y 자유 이동 (중앙 스냅 가이드 포함)
+ const textStageEl = document.getElementById('wf-text-stage');
+ let ctDrag = null;
+ const onCtMove = (e) => {
+ if (!ctDrag || e.pointerId !== ctDrag.pointerId) return;
+ const dx = e.clientX - ctDrag.startX;
+ const dy = e.clientY - ctDrag.startY;
+ const availW = ctDrag.zoneW - ctDrag.textW;
+ const availH = ctDrag.zoneH - ctDrag.textH;
+ let nextX = ctDrag.origX + (availW > 4 ? (dx / availW) * 100 : (dx / Math.max(1, ctDrag.zoneW)) * 100);
+ let nextY = ctDrag.origY + (availH > 4 ? (dy / availH) * 100 : (dy / Math.max(1, ctDrag.zoneH)) * 100);
+ nextX = Math.min(100, Math.max(0, nextX));
+ nextY = Math.min(100, Math.max(0, nextY));
+
+ const snapX = Math.abs(nextX - 50) <= 3.5;
+ const snapY = Math.abs(nextY - 50) <= 3.5;
+ if (snapX) nextX = 50;
+ if (snapY) nextY = 50;
+
+ coverText.x = Number(nextX.toFixed(1));
+ coverText.y = Number(nextY.toFixed(1));
+
+ if (ctDrag.textEl) {
+ ctDrag.textEl.style.left = `${coverText.x}%`;
+ ctDrag.textEl.style.top = `${coverText.y}%`;
+ ctDrag.textEl.style.transform = `translate(-${coverText.x}%, -${coverText.y}%)`;
+ }
+ const gx = document.getElementById('wf-guide-x');
+ const gy = document.getElementById('wf-guide-y');
+ if (gx) gx.classList.toggle('hidden', !snapX);
+ if (gy) gy.classList.toggle('hidden', !snapY);
+ syncCoverTextControls();
+ };
+ const onCtEnd = (e) => {
+ if (!ctDrag || e.pointerId !== ctDrag.pointerId) return;
+ try {
+ if (textStageEl.hasPointerCapture && textStageEl.hasPointerCapture(e.pointerId)) {
+ textStageEl.releasePointerCapture(e.pointerId);
+ }
+ } catch (_) {}
+ const gx = document.getElementById('wf-guide-x');
+ const gy = document.getElementById('wf-guide-y');
+ if (gx) gx.classList.add('hidden');
+ if (gy) gy.classList.add('hidden');
+ ctDrag = null;
+ };
+ if (textStageEl) {
+ textStageEl.addEventListener('pointerdown', (e) => {
+ if (ctDrag) return;
+ const zoneEl = textStageEl.querySelector('[data-cover-text-zone]');
+ const textEl = textStageEl.querySelector('[data-cover-text-el]');
+ if (!zoneEl || !textEl) return;
+ e.preventDefault();
+ e.stopPropagation();
+ try { textStageEl.setPointerCapture(e.pointerId); } catch (_) {}
+ const zr = zoneEl.getBoundingClientRect();
+ const tr = textEl.getBoundingClientRect();
+ ctDrag = {
+ pointerId: e.pointerId,
+ startX: e.clientX,
+ startY: e.clientY,
+ origX: coverText.x,
+ origY: coverText.y,
+ zoneW: zr.width,
+ zoneH: zr.height,
+ textW: tr.width,
+ textH: tr.height,
+ textEl
+ };
+ });
+ textStageEl.addEventListener('pointermove', onCtMove);
+ textStageEl.addEventListener('pointerup', onCtEnd);
+ textStageEl.addEventListener('pointercancel', onCtEnd);
+ }
+
  document.getElementById('wf-custom-media-add').onclick = () => {
  const val = document.getElementById('wf-custom-media-input').value.trim();
  if (!val) return;
@@ -6587,11 +6957,22 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const syncWfSaveGuard = () => {
  if (!isModalSessionActive(modalSession)) return;
  const saveBtn = document.getElementById('wf-save');
- if (!saveBtn) return;
- const busy = activeImageOps > 0;
+ const cancelBtn = document.getElementById('wf-cancel');
+ const closeBtn = document.getElementById('wf-close');
+ const dupBtn = document.getElementById('wf-duplicate-btn');
+ const busy = activeImageOps > 0 || isWorkSubmitting;
+ if (saveBtn) {
  saveBtn.disabled = busy;
  saveBtn.style.opacity = busy ? '0.55' : '1';
- saveBtn.textContent = busy ? '이미지 처리 중...' : (editing ? '수정 저장' : '서재에 추가');
+ saveBtn.textContent = isWorkSubmitting
+ ? (editing ? '클라우드에 저장 중...' : '클라우드에 추가 중...')
+ : activeImageOps > 0
+ ? '이미지 처리 중...'
+ : (editing ? '수정 저장' : '서재에 추가');
+ }
+ if (cancelBtn) cancelBtn.disabled = isWorkSubmitting;
+ if (closeBtn) closeBtn.disabled = isWorkSubmitting;
+ if (dupBtn) dupBtn.disabled = isWorkSubmitting;
  };
 
  const beginWfImageOp = () => {
@@ -6850,8 +7231,16 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
  </div>
  `;
- document.getElementById('wf-del-no').onclick = bindDeleteBtn;
+ document.getElementById('wf-del-no').onclick = () => { if (!isWorkSubmitting) bindDeleteBtn(); };
  document.getElementById('wf-del-yes').onclick = async () => {
+ if (isWorkSubmitting) return;
+ isWorkSubmitting = true;
+ syncWfSaveGuard();
+ const delYesBtn = document.getElementById('wf-del-yes');
+ const delNoBtn = document.getElementById('wf-del-no');
+ if (delYesBtn) { delYesBtn.disabled = true; delYesBtn.style.opacity = '0.6'; delYesBtn.textContent = '삭제 중...'; }
+ if (delNoBtn) delNoBtn.disabled = true;
+ try {
  vibrate(16);
  const workIndex = appData.works.findIndex(w => w.id === editing.id);
  if (workIndex === -1) return;
@@ -6876,23 +7265,36 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  workId: editing.id,
  payload: { index: workIndex }
  });
+ isWorkSubmitting = false;
  closeModal();
  if (uiState.screen === 'canvas' && uiState.activeWorkId === editing.id) goBackHome(false);
  else renderHome();
  showToast(`'${editing.title}'을(를) 휴지통으로 옮겼습니다 (30일 보관)`, () => UndoManager.undoById(undoEntry.id));
+ } finally {
+ if (isWorkSubmitting) {
+ isWorkSubmitting = false;
+ syncWfSaveGuard();
+ if (delYesBtn && delYesBtn.isConnected) { delYesBtn.disabled = false; delYesBtn.style.opacity = '1'; delYesBtn.textContent = '삭제 확인'; }
+ if (delNoBtn && delNoBtn.isConnected) delNoBtn.disabled = false;
+ }
+ }
  };
  };
  };
  bindDeleteBtn();
  }
 
- document.getElementById('wf-close').onclick = closeModal;
- document.getElementById('wf-cancel').onclick = closeModal;
+ document.getElementById('wf-close').onclick = () => { if (!isWorkSubmitting) closeModal(); };
+ document.getElementById('wf-cancel').onclick = () => { if (!isWorkSubmitting) closeModal(); };
  document.getElementById('wf-save').onclick = async () => {
+ if (isWorkSubmitting) return;
  if (activeImageOps > 0) {
  showToast('이미지 처리가 끝난 뒤 저장해 주세요');
  return;
  }
+ isWorkSubmitting = true;
+ syncWfSaveGuard();
+ try {
  const rawTypedUrl = document.getElementById('wf-url-input').value.trim();
  if (rawTypedUrl && rawTypedUrl !== coverImageSourceUrl && rawTypedUrl !== coverImage) {
  clearTimeout(urlInputTimer);
@@ -6963,6 +7365,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  editing.coverImage = coverImage;
  editing.coverImageSourceUrl = coverImageSourceUrl;
  editing.coverRatio = coverImage ? sanitizeCoverRatio(coverRatio) : null;
+ editing.coverText = sanitizeCoverText(coverText);
  editing.memo = memo;
  editing.updatedAt = Date.now();
  const savedOk = await persistWork(editing.id);
@@ -6973,13 +7376,14 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  draftProtectedRefs.delete(coverImage);
  ImageStore.unprotectRef(coverImage);
+ isWorkSubmitting = false;
  closeModal();
  if (uiState.screen === 'canvas') renderCanvas();
  renderHome();
  showToast(`'${title}' 정보를 클라우드에 저장했습니다`);
  } else {
  const newWork = {
- id: 'work_' + Date.now(),
+ id: draftNewWorkId,
  title,
  author,
  media: finalMedia,
@@ -6994,26 +7398,36 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  coverImage,
  coverImageSourceUrl,
  coverRatio: coverImage ? sanitizeCoverRatio(coverRatio) : null,
+ coverText: sanitizeCoverText(coverText),
  memo,
  factionNames: {},
  updatedAt: Date.now(),
  nodes: [
- { id: 'n_' + Date.now(), name: '주인공', role: '중심 인물', memo: '', exited: false, exitReason: '', color: '#3B82F6', colors: ['#3B82F6'], avatar: '', x: 180, y: 200 }
+ { id: draftStarterNodeId, name: '주인공', role: '중심 인물', memo: '', exited: false, exitReason: '', color: '#3B82F6', colors: ['#3B82F6'], avatar: '', x: 180, y: 200 }
  ],
  edges: []
  };
+ if (!appData.works.some(w => w.id === draftNewWorkId)) {
  appData.works.unshift(newWork);
+ }
  const savedOk = await persistData({ forceFull: true });
  if (!savedOk) {
- appData.works = appData.works.filter(w => w.id !== newWork.id);
+ appData.works = appData.works.filter(w => w.id !== draftNewWorkId);
  appData.customMediaTypes = prevCustomMedia;
  return;
  }
  draftProtectedRefs.delete(coverImage);
  ImageStore.unprotectRef(coverImage);
+ isWorkSubmitting = false;
  closeModal();
  openCanvasScreen(newWork.id);
  showToast(`'${title}'을(를) 클라우드 서재에 추가했습니다`);
+ }
+ } finally {
+ if (isWorkSubmitting) {
+ isWorkSubmitting = false;
+ syncWfSaveGuard();
+ }
  }
  };
  }
@@ -7151,9 +7565,26 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  paintSwitch('dw-opt-notes', 'dw-opt-notes-knob', includeNotes);
  };
 
- document.getElementById('dw-close').onclick = closeModal;
- document.getElementById('dw-cancel').onclick = closeModal;
- document.getElementById('dw-confirm').onclick = async () => {
+ let isDuplicating = false;
+ const draftClonedWorkId = 'work_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+ const dwConfirmBtn = document.getElementById('dw-confirm');
+ const dwCancelBtn = document.getElementById('dw-cancel');
+ const dwCloseBtn = document.getElementById('dw-close');
+ const setDwBusy = (busy) => {
+ isDuplicating = busy;
+ if (dwConfirmBtn) {
+ dwConfirmBtn.disabled = busy;
+ dwConfirmBtn.style.opacity = busy ? '0.55' : '1';
+ dwConfirmBtn.textContent = busy ? '클라우드에 복제 중...' : '복제 만들기';
+ }
+ if (dwCancelBtn) dwCancelBtn.disabled = busy;
+ if (dwCloseBtn) dwCloseBtn.disabled = busy;
+ };
+
+ dwCloseBtn.onclick = () => { if (!isDuplicating) closeModal(); };
+ dwCancelBtn.onclick = () => { if (!isDuplicating) closeModal(); };
+ dwConfirmBtn.onclick = async () => {
+ if (isDuplicating) return;
  const newTitle = document.getElementById('dw-title').value.trim();
  if (!newTitle) {
  showToast('복제할 작품 제목을 입력해 주세요');
@@ -7161,6 +7592,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  return;
  }
 
+ setDwBusy(true);
+ try {
  const nowTs = Date.now();
  let clonedNodes = [];
  let clonedEdges = [];
@@ -7193,7 +7626,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  : [];
 
  const clonedWork = {
- id: 'work_' + nowTs,
+ id: draftClonedWorkId,
  title: newTitle,
  author: source.author || '',
  media: source.media,
@@ -7208,6 +7641,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  coverImage: source.coverImage || '',
  coverImageSourceUrl: source.coverImageSourceUrl || '',
  coverRatio: source.coverImage ? sanitizeCoverRatio(source.coverRatio) : null,
+ coverText: sanitizeCoverText(source.coverText),
  memo: includeNotes ? (source.memo || '') : '',
  factionNames: includeGraph ? JSON.parse(JSON.stringify(source.factionNames || {})) : {},
  updatedAt: nowTs,
@@ -7215,8 +7649,15 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  edges: clonedEdges
  };
 
+ if (!appData.works.some(w => w.id === draftClonedWorkId)) {
  appData.works.unshift(clonedWork);
+ }
  const savedOk = await persistData({ forceFull: true });
+ if (!savedOk) {
+ appData.works = appData.works.filter(w => w.id !== draftClonedWorkId);
+ return;
+ }
+ isDuplicating = false;
  closeModal();
  vibrate(14);
 
@@ -7228,7 +7669,10 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const carousel = document.getElementById('poster-carousel');
  if (carousel) carousel.scrollTo({ left: 0, behavior: 'smooth' });
  }
- if (savedOk) showToast(`'${newTitle}' 복제 완료 (인물 ${clonedNodes.length}명)`);
+ showToast(`'${newTitle}' 복제 완료 (인물 ${clonedNodes.length}명)`);
+ } finally {
+ if (isDuplicating) setDwBusy(false);
+ }
  };
 
  setTimeout(() => {
@@ -7297,6 +7741,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  let lastConfirmedAvatar = tempAvatar;
  let avatarOpSeq = 0;
  let activeAvatarOps = 0;
+ let isNodeSubmitting = false;
+ let draftNewNodeId = 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+ let draftBranchEdgeId = 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
  const nmDraftProtectedRefs = new Set();
  let tempExited = !!nodeData.exited;
  let tempExitReason = nodeData.exitReason || '';
@@ -7776,8 +8223,16 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
  </div>
  `;
- document.getElementById('nm-del-no').onclick = bindNodeDeleteBtn;
+ document.getElementById('nm-del-no').onclick = () => { if (!isNodeSubmitting) bindNodeDeleteBtn(); };
  document.getElementById('nm-del-yes').onclick = async () => {
+ if (isNodeSubmitting) return;
+ isNodeSubmitting = true;
+ syncNmSaveGuard();
+ const delYesBtn = document.getElementById('nm-del-yes');
+ const delNoBtn = document.getElementById('nm-del-no');
+ if (delYesBtn) { delYesBtn.disabled = true; delYesBtn.style.opacity = '0.6'; delYesBtn.textContent = '삭제 중...'; }
+ if (delNoBtn) delNoBtn.disabled = true;
+ try {
  const work = getActiveWork();
  const targetNode = work?.nodes.find(n => n.id === nodeData.id);
  if (!work || !targetNode) return;
@@ -7790,8 +8245,6 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  work.edges = work.edges.filter(ed => ed.from !== targetNode.id && ed.to !== targetNode.id);
  uiState.selectedNodeId = null;
  work.updatedAt = Date.now();
- closeModal();
- renderCanvas();
  const savedOk = await persistWork(work.id);
  if (!savedOk) {
  work.nodes.push(backupNode);
@@ -7799,6 +8252,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  renderCanvas();
  return;
  }
+ isNodeSubmitting = false;
+ closeModal();
+ renderCanvas();
  const undoEntry = UndoManager.push({
  type: 'node-delete',
  label: `인물 · ${backupNode.name}`,
@@ -7806,6 +8262,14 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  payload: { node: backupNode, edges: backupEdges }
  });
  showToast(`'${backupNode.name}' 삭제됨`, () => UndoManager.undoById(undoEntry.id));
+ } finally {
+ if (isNodeSubmitting) {
+ isNodeSubmitting = false;
+ syncNmSaveGuard();
+ if (delYesBtn && delYesBtn.isConnected) { delYesBtn.disabled = false; delYesBtn.style.opacity = '1'; delYesBtn.textContent = '삭제 확인'; }
+ if (delNoBtn && delNoBtn.isConnected) delNoBtn.disabled = false;
+ }
+ }
  };
  };
  };
@@ -7814,17 +8278,24 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  const syncNmSaveGuard = () => {
  if (!isModalSessionActive(nodeModalSession)) return;
- const busy = activeAvatarOps > 0;
+ const busy = activeAvatarOps > 0 || isNodeSubmitting;
  const saveBtn = document.getElementById('nm-save');
  const nextBtn = document.getElementById('nm-save-next');
+ const cancelBtn = document.getElementById('nm-cancel');
+ const closeBtn = document.getElementById('nm-close');
  if (saveBtn) {
  saveBtn.disabled = busy;
  saveBtn.style.opacity = busy ? '0.55' : '1';
+ saveBtn.textContent = isNodeSubmitting
+ ? '저장 중...'
+ : (mode === 'add' && !isConnectBranch ? '저장' : isConnectBranch ? '추가 및 연결' : '저장하기');
  }
  if (nextBtn) {
  nextBtn.disabled = busy;
  nextBtn.style.opacity = busy ? '0.55' : '1';
  }
+ if (cancelBtn) cancelBtn.disabled = isNodeSubmitting;
+ if (closeBtn) closeBtn.disabled = isNodeSubmitting;
  };
 
  // LL-19: 인물 모달 닫기/교체 시 크롭창 정리 및 미사용 보호 Blob 해제
@@ -7935,6 +8406,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  };
 
  async function commitNodeSave(keepOpenForNext = false) {
+ if (isNodeSubmitting) return;
  if (activeAvatarOps > 0) {
  showToast('초상화 처리가 완료된 뒤 저장해 주세요');
  return;
@@ -7946,13 +8418,18 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  nameInput.focus();
  return;
  }
+ isNodeSubmitting = true;
+ syncNmSaveGuard();
+ try {
  saveCurrentFactionInput();
  const role = document.getElementById('nm-role').value.trim() || '소속 미정';
  const memo = document.getElementById('nm-memo').value.trim();
  const exitReason = tempExited ? document.getElementById('nm-exit-reason').value.trim() : '';
  const work = getActiveWork();
+ if (!work) return;
 
- // LL-32: 최종 저장 시점에만 draftCustomColors를 전역 customColors에 커밋
+ const prevCustomColors = [...appData.customColors];
+ const prevFactionNames = { ...(work.factionNames || {}) };
  const mergedCustomColors = [...draftCustomColors];
  tempColors.forEach(rawH => {
  const hex = sanitizeHexColor(rawH, '');
@@ -7969,8 +8446,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  work.factionNames = { ...tempFactionNames };
 
  if (mode === 'add') {
+ const nodeIdToUse = draftNewNodeId;
  const created = {
- id: 'n_' + Date.now() + '_' + Math.floor(Math.random() * 100),
+ id: nodeIdToUse,
  name,
  role,
  memo,
@@ -7982,7 +8460,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  x: spawnX,
  y: spawnY
  };
+ if (!work.nodes.some(n => n.id === nodeIdToUse)) {
  work.nodes.push(created);
+ }
 
  if (isConnectBranch && branchFromNode) {
  const rawLbl = document.getElementById('nm-branch-label').value.trim();
@@ -7992,7 +8472,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (rawLbl && !appData.customLabels[g].includes(finalLbl)) {
  appData.customLabels[g].unshift(finalLbl);
  }
- const createdEdgeId = 'e_' + Date.now();
+ const createdEdgeId = draftBranchEdgeId;
+ if (!work.edges.some(ed => ed.id === createdEdgeId)) {
  work.edges.push({
  id: createdEdgeId,
  from: branchFromNode.id,
@@ -8001,30 +8482,48 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  type: branchEdgeType,
  style: 'solid'
  });
+ }
+ work.updatedAt = Date.now();
+ const savedOk = await persistWork(work.id);
+ if (!savedOk) {
+ work.nodes = work.nodes.filter(n => n.id !== nodeIdToUse);
+ work.edges = work.edges.filter(ed => ed.id !== createdEdgeId);
+ appData.customColors = prevCustomColors;
+ work.factionNames = prevFactionNames;
+ renderCanvas();
+ return;
+ }
  uiState.connectingFromId = null;
  uiState.selectedNodeId = created.id;
  uiState.onModalClose = null;
- work.updatedAt = Date.now();
+ nmDraftProtectedRefs.delete(tempAvatar);
+ ImageStore.unprotectRef(tempAvatar);
+ isNodeSubmitting = false;
  closeModal();
  highlightNewEdge(createdEdgeId);
  renderCanvas();
- const savedOk = await persistWork(work.id);
- nmDraftProtectedRefs.delete(tempAvatar);
- ImageStore.unprotectRef(tempAvatar);
- if (savedOk) showToast(`'${branchFromNode.name}' → '${name}' 연결 완료`);
+ showToast(`'${branchFromNode.name}' → '${name}' 연결 완료`);
  return;
  }
 
- uiState.selectedNodeId = created.id;
  work.updatedAt = Date.now();
- renderCanvas();
  const savedOk = await persistWork(work.id);
+ if (!savedOk) {
+ work.nodes = work.nodes.filter(n => n.id !== nodeIdToUse);
+ appData.customColors = prevCustomColors;
+ work.factionNames = prevFactionNames;
+ renderCanvas();
+ return;
+ }
+ uiState.selectedNodeId = created.id;
+ renderCanvas();
  nmDraftProtectedRefs.delete(tempAvatar);
  ImageStore.unprotectRef(tempAvatar);
 
  if (keepOpenForNext) {
  vibrate(10);
  batchCount += 1;
+ draftNewNodeId = 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
  const col = batchCount % 3;
  const row = Math.floor(batchCount / 3);
  const nextPos = findNonOverlappingPosition(work, baseSpawnX + col * 212, baseSpawnY + row * 98);
@@ -8047,10 +8546,12 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  return;
  }
 
+ isNodeSubmitting = false;
  closeModal();
- if (savedOk) showToast(`'${name}' 인물을 추가했습니다`);
+ showToast(`'${name}' 인물을 추가했습니다`);
  } else {
  const target = work.nodes.find(n => n.id === nodeData.id);
+ const prevTarget = target ? JSON.parse(JSON.stringify(target)) : null;
  if (target) {
  target.name = name;
  target.role = role;
@@ -8061,12 +8562,26 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  target.avatar = tempAvatar;
  }
  work.updatedAt = Date.now();
- closeModal();
- renderCanvas();
  const savedOk = await persistWork(work.id);
+ if (!savedOk) {
+ if (target && prevTarget) Object.assign(target, prevTarget);
+ appData.customColors = prevCustomColors;
+ work.factionNames = prevFactionNames;
+ renderCanvas();
+ return;
+ }
  nmDraftProtectedRefs.delete(tempAvatar);
  ImageStore.unprotectRef(tempAvatar);
- if (savedOk) showToast(`'${name}' 정보를 수정했습니다`);
+ isNodeSubmitting = false;
+ closeModal();
+ renderCanvas();
+ showToast(`'${name}' 정보를 수정했습니다`);
+ }
+ } finally {
+ if (isNodeSubmitting) {
+ isNodeSubmitting = false;
+ syncNmSaveGuard();
+ }
  }
  }
 
@@ -8078,9 +8593,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  };
  }
- document.getElementById('nm-close').onclick = closeModal;
+ document.getElementById('nm-close').onclick = () => { if (!isNodeSubmitting) closeModal(); };
  const cancelBtn = document.getElementById('nm-cancel');
- if (cancelBtn) cancelBtn.onclick = closeModal;
+ if (cancelBtn) cancelBtn.onclick = () => { if (!isNodeSubmitting) closeModal(); };
  const saveNextBtn = document.getElementById('nm-save-next');
  if (saveNextBtn) saveNextBtn.onclick = () => { vibrate(10); commitNodeSave(true); };
  document.getElementById('nm-save').onclick = () => { vibrate(10); commitNodeSave(false); };
@@ -8820,6 +9335,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  let genre = appData.activeGenre || 'epic';
  // LL-32: 장르 전환·추천 칩 삭제도 저장 시점에만 전역 반영
  const draftCustomLabels = JSON.parse(JSON.stringify(appData.customLabels || DEFAULT_GENRE_LABELS));
+ const draftNewEdgeId = edge.id || ('e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+ let isEdgeSubmitting = false;
 
  function getPairEdges() {
  return work.edges.filter(ed =>
@@ -9069,21 +9586,39 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  cancelNewBtn.onclick = closeModal;
  }
 
+ const emSaveBtn = document.getElementById('em-save');
  const delBtn = document.getElementById('em-delete');
+ const setEdgeBusy = (busy, modeLabel = '저장 중...') => {
+ isEdgeSubmitting = busy;
+ if (emSaveBtn) {
+ emSaveBtn.disabled = busy;
+ emSaveBtn.style.opacity = busy ? '0.55' : '1';
+ emSaveBtn.textContent = busy ? modeLabel : (isNewDraft ? '관계 연결 저장' : '관계 저장');
+ }
+ if (delBtn) {
+ delBtn.disabled = busy;
+ delBtn.style.opacity = busy ? '0.55' : '1';
+ }
+ };
+
  if (delBtn) {
  delBtn.onclick = async () => {
+ if (isEdgeSubmitting) return;
+ setEdgeBusy(true, '삭제 중...');
+ try {
  vibrate(14);
  const deletedEdge = { ...edge };
  work.edges = work.edges.filter(ed => ed.id !== edge.id);
  work.updatedAt = Date.now();
- closeModal();
- renderCanvas();
  const savedOk = await persistWork(work.id);
  if (!savedOk) {
  work.edges.push(deletedEdge);
  renderCanvas();
  return;
  }
+ isEdgeSubmitting = false;
+ closeModal();
+ renderCanvas();
  const undoEntry = UndoManager.push({
  type: 'edge-delete',
  label: `관계 · ${deletedEdge.label || '관계'}`,
@@ -9091,18 +9626,16 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  payload: { edge: deletedEdge }
  });
  showToast('관계선을 삭제했습니다', () => UndoManager.undoById(undoEntry.id));
+ } finally {
+ if (isEdgeSubmitting) setEdgeBusy(false);
+ }
  };
  }
 
- document.getElementById('em-save').onclick = async () => {
+ emSaveBtn.onclick = async () => {
+ if (isEdgeSubmitting) return;
  vibrate(10);
  const finalLabel = document.getElementById('em-label').value.trim() || '관계';
- if (!draftCustomLabels[genre]) draftCustomLabels[genre] = [];
- if (!draftCustomLabels[genre].includes(finalLabel)) {
- draftCustomLabels[genre].unshift(finalLabel);
- }
- appData.activeGenre = genre;
- appData.customLabels = JSON.parse(JSON.stringify(draftCustomLabels));
  if (tempFrom === tempTo) {
  showToast('같은 인물끼리는 연결할 수 없습니다');
  return;
@@ -9113,17 +9646,31 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  return;
  }
 
+ setEdgeBusy(true, '저장 중...');
+ try {
+ const prevGenre = appData.activeGenre;
+ const prevLabels = JSON.parse(JSON.stringify(appData.customLabels || DEFAULT_GENRE_LABELS));
+ if (!draftCustomLabels[genre]) draftCustomLabels[genre] = [];
+ if (!draftCustomLabels[genre].includes(finalLabel)) {
+ draftCustomLabels[genre].unshift(finalLabel);
+ }
+ appData.activeGenre = genre;
+ appData.customLabels = JSON.parse(JSON.stringify(draftCustomLabels));
+
  if (isNewDraft) {
  const existingPair = work.edges.filter(ed =>
  (ed.from === tempFrom && ed.to === tempTo) || (ed.from === tempTo && ed.to === tempFrom)
  );
  if (existingPair.length >= 2) {
+ appData.activeGenre = prevGenre;
+ appData.customLabels = prevLabels;
  showToast('두 인물 사이에는 최대 2개까지 연결할 수 있습니다');
+ isEdgeSubmitting = false;
  closeModal();
  return;
  }
  const committedEdge = {
- id: edge.id || ('e_' + Date.now()),
+ id: draftNewEdgeId,
  from: tempFrom,
  to: tempTo,
  label: finalLabel,
@@ -9131,14 +9678,25 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  style: tempStyle,
  color: tempColor
  };
+ if (!work.edges.some(ed => ed.id === draftNewEdgeId)) {
  work.edges.push(committedEdge);
+ }
  work.updatedAt = Date.now();
+ const savedOk = await persistWork(work.id);
+ if (!savedOk) {
+ work.edges = work.edges.filter(ed => ed.id !== draftNewEdgeId);
+ appData.activeGenre = prevGenre;
+ appData.customLabels = prevLabels;
+ renderCanvas();
+ return;
+ }
+ isEdgeSubmitting = false;
  closeModal();
  highlightNewEdge(committedEdge.id);
  renderCanvas();
- const savedOk = await persistWork(work.id);
- if (savedOk) showToast('새 관계를 연결했습니다');
+ showToast('새 관계를 연결했습니다');
  } else {
+ const prevEdge = { ...edge };
  edge.from = tempFrom;
  edge.to = tempTo;
  edge.label = finalLabel;
@@ -9146,10 +9704,21 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  edge.style = tempStyle;
  edge.color = tempColor;
  work.updatedAt = Date.now();
+ const savedOk = await persistWork(work.id);
+ if (!savedOk) {
+ Object.assign(edge, prevEdge);
+ appData.activeGenre = prevGenre;
+ appData.customLabels = prevLabels;
+ renderCanvas();
+ return;
+ }
+ isEdgeSubmitting = false;
  closeModal();
  renderCanvas();
- const savedOk = await persistWork(work.id);
- if (savedOk) showToast('관계 설정을 저장했습니다');
+ showToast('관계 설정을 저장했습니다');
+ }
+ } finally {
+ if (isEdgeSubmitting) setEdgeBusy(false);
  }
  };
  }
@@ -9916,8 +10485,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  });
 
  if (!res || !res.ok) {
- // 전역 appData는 변경되지 않았으므로 저장 상태만 정리하고 실패 유형에 따라 분기
- storageState.revision = prevRev;
+ // 전역 appData는 변경되지 않았으므로 저장 상태만 정리 (partialCleanup 시 원격 리비전 유지)
+ if (!res?.partialCleanup) storageState.revision = prevRev;
  storageState.corruptedLock = prevCorruptedLock;
  storageState.status = prevCorruptedLock ? 'corrupted' : prevStatus;
  updateSaveStatusUI();
@@ -10087,7 +10656,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  });
  if (!resetRes.ok) {
  appData = rollbackCopy;
- storageState.revision = prevRev;
+ if (!resetRes.result?.partialCleanup) storageState.revision = prevRev;
  storageState.corruptedLock = prevCorruptedLock;
  storageState.status = prevCorruptedLock ? 'corrupted' : prevStatus;
  updateSaveStatusUI();
@@ -10248,17 +10817,34 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  document.getElementById('rec-done').onclick = closeModal;
  document.getElementById('rec-back-settings').onclick = () => openSettingsModal(fromCanvas);
 
+ let isRecoveryBusy = false;
  document.querySelectorAll('[data-undo-entry]').forEach(btn => {
  btn.onclick = async () => {
+ if (isRecoveryBusy) return;
+ isRecoveryBusy = true;
+ btn.disabled = true; btn.style.opacity = '0.55'; btn.textContent = '복원 중...';
+ try {
  const ok = await UndoManager.undoById(btn.dataset.undoEntry);
  if (ok) openRecoveryModal(fromCanvas);
+ } finally {
+ isRecoveryBusy = false;
+ if (btn.isConnected) { btn.disabled = false; btn.style.opacity = '1'; btn.textContent = '복원'; }
+ }
  };
  });
 
  document.querySelectorAll('[data-restore-trash]').forEach(btn => {
  btn.onclick = async () => {
+ if (isRecoveryBusy) return;
+ isRecoveryBusy = true;
+ btn.disabled = true; btn.style.opacity = '0.55'; btn.textContent = '복원 중...';
+ try {
  const ok = await restoreWorkFromTrash(btn.dataset.restoreTrash);
  if (ok) openRecoveryModal(fromCanvas);
+ } finally {
+ isRecoveryBusy = false;
+ if (btn.isConnected) { btn.disabled = false; btn.style.opacity = '1'; btn.textContent = '복원'; }
+ }
  };
  });
 
@@ -10278,9 +10864,17 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  });
  document.querySelectorAll('[data-purge-yes]').forEach(btn => {
  btn.onclick = async () => {
+ if (isRecoveryBusy) return;
+ isRecoveryBusy = true;
+ btn.disabled = true; btn.style.opacity = '0.55'; btn.textContent = '삭제 중...';
+ try {
  vibrate(18);
  const ok = await permanentlyDeleteTrashedWork(btn.dataset.purgeYes);
  if (ok) openRecoveryModal(fromCanvas);
+ } finally {
+ isRecoveryBusy = false;
+ if (btn.isConnected) { btn.disabled = false; btn.style.opacity = '1'; btn.textContent = '완전 삭제'; }
+ }
  };
  });
  }
@@ -12255,7 +12849,10 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  document.getElementById('memo-overlay').onclick = (e) => { if (e.target.id === 'memo-overlay') closeMemoDrawer(); };
 
  const logNewInput = document.getElementById('log-new-input');
+ const logAddBtn = document.getElementById('log-add-btn');
+ let isAddingLog = false;
  const addReadingLog = async () => {
+ if (isAddingLog) return;
  const targetWorkId = uiState.memoWorkId;
  const w = appData.works.find(item => item.id === targetWorkId);
  if (!w) return;
@@ -12265,9 +12862,13 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  logNewInput.focus();
  return;
  }
+ isAddingLog = true;
+ if (logAddBtn) { logAddBtn.disabled = true; logAddBtn.style.opacity = '0.55'; logAddBtn.textContent = '저장...'; }
+ try {
  if (!Array.isArray(w.logs)) w.logs = [];
+ const newLogId = 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
  w.logs.unshift({
- id: 'log_' + Date.now(),
+ id: newLogId,
  date: formatDotDate(),
  progress: '',
  text
@@ -12282,6 +12883,10 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  stEl.textContent = savedOk
  ? `로그 기록됨 · ${formatNowTime()}`
  : '저장 실패 · 백업 또는 재시도 필요';
+ }
+ } finally {
+ isAddingLog = false;
+ if (logAddBtn) { logAddBtn.disabled = false; logAddBtn.style.opacity = '1'; logAddBtn.textContent = '추가'; }
  }
  };
  document.getElementById('log-add-btn').onclick = addReadingLog;
@@ -12810,11 +13415,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  17. 오프라인 실행 · 선택형 PWA 서비스 워커 · 오리진 안내 (LL-39, LL-44)
  ========================================================================= */
  const AppOfflineManager = {
- APP_VERSION: 'r18-20261221',
- RELEASE_ID: 'r18-20261221',
- MANIFEST_PATH: './manifest.r18-20261221.json',
+ APP_VERSION: 'r20-20261221',
+ RELEASE_ID: 'r20-20261221',
+ MANIFEST_PATH: './manifest.r20-20261221.json',
  SHELL_CACHE_PREFIX: 'lorelink-shell-',
- SHELL_CACHE_NAME: 'lorelink-shell-r18-20261221',
+ SHELL_CACHE_NAME: 'lorelink-shell-r20-20261221',
  online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
  swStatus: 'single-file', // 'single-file' | 'registering' | 'active' | 'update-ready' | 'not-ready' | 'unsupported'
  swRegistration: null,
