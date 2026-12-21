@@ -7,7 +7,7 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
  <meta name="apple-mobile-web-app-title" content="LoreLink" />
- <meta name="lorelink-release" content="r23-20261221" />
+ <meta name="lorelink-release" content="r24-20261221" />
  <title>LoreLink — 나만의 서재 & 인물관계도</title>
  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
  <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap" />
@@ -792,28 +792,14 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  border-radius: 4px 0 0 4px;
  }
 
- /* 문학전집(이스터에그 프리셋): 부드러운 백색 페이퍼 책등 음영 + 명조 서체 */
+ /* 문학전집(이스터에그 프리셋): 깔끔한 무선제본 페이퍼백 스타일 (좌측 양장 하이라이트 제거) */
  .media-lit {
- border-radius: 3px 8px 8px 3px;
+ border-radius: 2px 7px 7px 2px;
  box-shadow:
  var(--book-depth, 3px) 0 0 0 rgba(245, 241, 234, 0.96),
  calc(var(--book-depth, 3px) + 1px) 1px 0 0 rgba(0, 0, 0, 0.14),
- 0 14px 26px -10px rgba(0, 0, 0, 0.36),
- 0 3px 8px -2px rgba(0, 0, 0, 0.18);
- }
- .media-lit::before {
- content: "";
- position: absolute;
- inset: 0 auto 0 0;
- width: 6.8%;
- background: linear-gradient(90deg,
- rgba(0, 0, 0, 0.08) 0%,
- rgba(0, 0, 0, 0.14) 36%,
- rgba(255, 255, 255, 0.25) 62%,
- rgba(0, 0, 0, 0) 100%);
- z-index: 4;
- pointer-events: none;
- border-radius: 3px 0 0 3px;
+ 0 14px 26px -10px rgba(0, 0, 0, 0.34),
+ 0 3px 8px -2px rgba(0, 0, 0, 0.16);
  }
  .lit-serif {
  font-family: "Noto Serif KR", "AppleMyungjo", "Batang", "NanumMyeongjo", "Songti SC", Georgia, serif;
@@ -4940,10 +4926,10 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  <div class="cover-wrap" style="--book-depth: ${depthPx}px;">
  <div class="media-lit relative ${sizeClass} overflow-hidden flex flex-col bg-white">
  <div class="w-full shrink-0 overflow-hidden" style="height: 42%;">${artHtml}</div>
- <div class="relative z-[2] flex-1 bg-white flex flex-col justify-between px-1.5 pl-2 py-1 min-h-0">
- <div style="width: 88%; display: flex; flex-direction: column; gap: 2px;">
+ <div class="relative z-[2] flex-1 bg-white flex flex-col justify-between px-1.5 py-1 min-h-0">
+ <div style="display: inline-flex; flex-direction: column; align-self: flex-start; max-width: 94%; min-width: 42%; gap: 2px;">
  <div style="width: 100%; height: 3px; background: ${escapeHtml(barHex)};"></div>
- <div class="lit-serif font-bold leading-tight text-slate-900 break-keep" style="font-size: 7px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;">${escapeHtml(displayTitle)}</div>
+ <div class="lit-serif font-bold text-slate-900 break-keep" style="font-size: 7px; line-height: 1.2; max-height: 2.45em; overflow: hidden; overflow-wrap: anywhere;">${escapeHtml(displayTitle)}</div>
  <div style="width: 100%; height: 3px; background: ${escapeHtml(barHex)};"></div>
  </div>
  <div class="font-bold text-slate-900 leading-none" style="font-size: 5.5px; opacity: 0.8;">로어링크</div>
@@ -4965,40 +4951,40 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  ${artHtml}
  </div>
 
- <!-- 하단 58% 클래식 백색 페이퍼 + 상·하 색상바 프레임 + 명조 제목 -->
+ <!-- 하단 58% 클래식 백색 페이퍼 + 제목 너비 맞춤 상·하 색상바 + 밀착 저자/옮긴이 -->
  <div class="relative z-[2] flex-1 bg-white flex flex-col min-h-0 text-left select-none"
- style="padding: 4.2cqw 6.5cqw 4.8cqw 11cqw; color: #111827;">
+ style="padding: 4.4cqw 6.5cqw 5cqw 8.8cqw; color: #111827;">
  ${showSeriesRow ? `
  <div class="shrink-0 flex items-end leading-none font-bold tracking-tight truncate"
- style="font-size: 4.1cqw; color: #111827; max-width: 92%;">
+ style="font-size: 4.1cqw; color: #111827; max-width: 96%;">
  ${lm.series ? `<span>${escapeHtml(lm.series)}</span>` : ''}
  ${lm.vol ? `<span style="margin-left: ${lm.series ? '3.4cqw' : '0'};">${escapeHtml(lm.vol)}</span>` : ''}
  </div>
  ` : ''}
 
- <!-- 상·하 색상바 + 제목 통합 프레임 (1줄/2줄 모두 색상바 폭과 높이 사이에 정확히 수납) -->
- <div class="shrink-0 flex flex-col" style="width: 92%; margin-top: ${showSeriesRow ? '2.6cqw' : '0.8cqw'};">
+ <!-- 상·하 색상바 + 제목 통합 프레임 (실제 제목 길이에 맞춰 가로폭 자동 맞춤 · 1줄/2줄 수납) -->
+ <div class="shrink-0" style="display: inline-flex; flex-direction: column; align-self: flex-start; min-width: 34%; max-width: 96%; margin-top: ${showSeriesRow ? '2.4cqw' : '0.8cqw'};">
  <!-- 상단 색상바 -->
  <div class="shrink-0 w-full" style="height: 5.4cqw; background: ${escapeHtml(barHex)};"></div>
 
- <!-- 작품 제목 (명조체 · 최대 2줄 · 색상바 폭에 맞춰 줄바꿈) -->
- <div class="lit-serif shrink-0 w-full break-keep"
- style="padding: 2.5cqw 0; font-size: ${fallbackTitlePx}px; font-size: ${litTitleCqw}cqw; line-height: 1.22; font-weight: 600; letter-spacing: -0.025em; color: #111111; overflow-wrap: anywhere; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;">
+ <!-- 작품 제목 (명조체 · 최대 2줄 · 제목 길이에 맞춰 색상바 폭 자동 결정) -->
+ <div class="lit-serif shrink-0 break-keep"
+ style="margin: 2.3cqw 0; max-width: 100%; font-size: ${fallbackTitlePx}px; font-size: ${litTitleCqw}cqw; line-height: 1.22; max-height: 2.48em; font-weight: 600; letter-spacing: -0.025em; color: #111111; overflow-wrap: anywhere; overflow: hidden;">
  ${escapeHtml(displayTitle)}
  </div>
 
- <!-- 하단 색상바 (선택 원제/부제 표시) -->
- <div class="shrink-0 w-full flex items-center overflow-hidden"
- style="height: 5.4cqw; padding: 0 2.4cqw; background: ${escapeHtml(barHex)};">
- ${lm.subtitle ? `<span class="truncate font-semibold leading-none" style="font-size: 3.5cqw; color: ${barInk};">${escapeHtml(lm.subtitle)}</span>` : ''}
+ <!-- 하단 색상바 (선택 원제/부제는 절대 배치로 색상바 폭이 제목보다 늘어나지 않게 보호) -->
+ <div class="shrink-0 w-full relative overflow-hidden"
+ style="height: 5.4cqw; background: ${escapeHtml(barHex)};">
+ ${lm.subtitle ? `<div class="absolute inset-0 flex items-center" style="padding: 0 2.4cqw;"><span class="truncate font-semibold leading-none w-full" style="font-size: 3.5cqw; color: ${barInk};">${escapeHtml(lm.subtitle)}</span></div>` : ''}
  </div>
  </div>
 
- <!-- 저자 · 옮긴이 -->
+ <!-- 저자 · 옮긴이 (하단 색상바 바로 아래 밀착 배치 · 16px 기본 줄높이 공백 제거) -->
  ${(displayAuthor || lm.translator) ? `
- <div class="shrink-0 truncate leading-none" style="margin-top: 2.4cqw; max-width: 92%;">
- ${displayAuthor ? `<span class="font-bold" style="font-size: 4.4cqw; color: #111827;">${escapeHtml(displayAuthor)}</span>` : ''}
- ${lm.translator ? `<span class="font-medium" style="font-size: 3.5cqw; color: #334155; margin-left: ${displayAuthor ? '2.2cqw' : '0'};">${escapeHtml(lm.translator)}</span>` : ''}
+ <div class="shrink-0 flex items-end overflow-hidden" style="margin-top: 2.2cqw; max-width: 96%; font-size: 4.5cqw; line-height: 1.15;">
+ ${displayAuthor ? `<span class="font-bold truncate" style="color: #111827;">${escapeHtml(displayAuthor)}</span>` : ''}
+ ${lm.translator ? `<span class="font-medium truncate shrink-0" style="font-size: 3.5cqw; color: #334155; margin-left: ${displayAuthor ? '2.2cqw' : '0'};">${escapeHtml(lm.translator)}</span>` : ''}
  </div>
  ` : ''}
 
@@ -13927,11 +13913,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  17. 오프라인 실행 · 선택형 PWA 서비스 워커 · 오리진 안내 (LL-39, LL-44)
  ========================================================================= */
  const AppOfflineManager = {
- APP_VERSION: 'r23-20261221',
- RELEASE_ID: 'r23-20261221',
- MANIFEST_PATH: './manifest.r23-20261221.json',
+ APP_VERSION: 'r24-20261221',
+ RELEASE_ID: 'r24-20261221',
+ MANIFEST_PATH: './manifest.r24-20261221.json',
  SHELL_CACHE_PREFIX: 'lorelink-shell-',
- SHELL_CACHE_NAME: 'lorelink-shell-r23-20261221',
+ SHELL_CACHE_NAME: 'lorelink-shell-r24-20261221',
  online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
  swStatus: 'single-file', // 'single-file' | 'registering' | 'active' | 'update-ready' | 'not-ready' | 'unsupported'
  swRegistration: null,
