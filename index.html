@@ -4,10 +4,12 @@
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
  <meta name="theme-color" id="meta-theme-color" content="#FFFFFF" />
+ <meta name="color-scheme" id="meta-color-scheme" content="light dark" />
+ <meta name="darkreader-lock" />
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
  <meta name="apple-mobile-web-app-title" content="LoreLink" />
- <meta name="lorelink-release" content="r26-20261221" />
+ <meta name="lorelink-release" content="r27-20261221" />
  <title>LoreLink — 나만의 서재 & 인물관계도</title>
  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
  <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap" />
@@ -533,6 +535,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  1. 디자인 토큰 (화이트 에디토리얼 미니멀리즘 & 정제된 다크 모드)
  ========================================================================= */
  :root {
+ color-scheme: light;
  --bg-app: #FFFFFF;
  --bg-subtle: #F8F9FA;
  --bg-elevated: #FFFFFF;
@@ -554,6 +557,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
 
  html.dark {
+ color-scheme: dark;
  --bg-app: #0B0F19;
  --bg-subtle: #111827;
  --bg-elevated: #141B29;
@@ -794,6 +798,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  /* 문학전집(이스터에그 프리셋): 깔끔한 무선제본 페이퍼백 스타일 (좌측 양장 하이라이트 제거) */
  .media-lit {
+ color-scheme: light;
  border-radius: 2px 7px 7px 2px;
  box-shadow:
  var(--book-depth, 3px) 0 0 0 rgba(245, 241, 234, 0.96),
@@ -4904,6 +4909,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  document.documentElement.classList.toggle('dark', isDark);
  const themeMeta = document.getElementById('meta-theme-color');
  if (themeMeta) themeMeta.setAttribute('content', isDark ? '#0B0F19' : '#FFFFFF');
+ const schemeMeta = document.getElementById('meta-color-scheme');
+ if (schemeMeta) schemeMeta.setAttribute('content', isDark ? 'dark' : 'light');
  if (uiState.screen === 'canvas' && (forceCanvasRender || wasDark !== isDark)) {
  renderCanvas();
  }
@@ -5071,13 +5078,56 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  'w-full';
  const defaultAspectStyle = isThumb ? '' : ` aspect-ratio: ${mediaAspect};`;
 
- // 표지 이미지가 등록된 경우 (풀 이미지·노트 공용, 자유 비율 coverRatio 지원 · 미리보기에서도 실시간 띠 표시)
+ const fullHeaderBorder = pal.isLight ? 'rgba(15,23,42,0.14)' : 'rgba(255,255,255,0.18)';
+ const fullHeaderText = pal.textColor || '#FFFFFF';
+ const fullHeaderDot = pal.isLight ? 'rgba(15,23,42,0.45)' : 'rgba(255,255,255,0.6)';
+
+ // 표지 이미지가 등록된 경우 (풀 이미지·노트 공용, 자유 비율 coverRatio 지원 · 전용 컬러매칭 헤더는 이미지 바깥 상단에 분리 배치)
  const safeCoverUrl = ImageStore.resolveDisplayUrl(work.coverImage);
  if (safeCoverUrl) {
  const customRatio = sanitizeCoverRatio(work.coverRatio);
+ const hasFullHeader = isFull && Boolean(badgeText);
+ const HEADER_CQW_RATIO = 0.105;
  let customSizeClass = sizeClass;
  let customSizeStyle = `background: ${pal.colors[1]};${defaultAspectStyle}`;
- if (customRatio) {
+ let imgBoxStyle = 'height: 100%;';
+
+ if (hasFullHeader) {
+ const r = customRatio || 0.74;
+ if (isPoster) {
+ const maxW = 216;
+ const maxH = 224;
+ let pw = r >= 1 ? maxW : Math.min(maxW, Math.round(maxH / (HEADER_CQW_RATIO + 1 / r)));
+ pw = Math.max(104, pw);
+ let ph = Math.round(pw / r);
+ const estHeaderH = Math.max(14, Math.round(pw * HEADER_CQW_RATIO));
+ if (ph + estHeaderH > maxH) {
+ ph = Math.max(96, maxH - estHeaderH);
+ pw = Math.max(104, Math.min(maxW, Math.round(ph * r)));
+ }
+ customSizeClass = '';
+ customSizeStyle = `background: ${pal.colors[1]}; width: ${pw}px;`;
+ imgBoxStyle = `height: ${ph}px;`;
+ } else if (isThumb) {
+ const maxTw = 52;
+ const maxImgH = 66;
+ const tw = r >= (maxTw / maxImgH) ? maxTw : Math.max(30, Math.round(maxImgH * r));
+ const th = r >= (maxTw / maxImgH) ? Math.max(24, Math.round(maxTw / r)) : maxImgH;
+ customSizeClass = '';
+ customSizeStyle = `background: ${pal.colors[1]}; width: ${tw}px;`;
+ imgBoxStyle = `height: ${th}px;`;
+ } else if (isPreview) {
+ const prevRatio = Number(Math.min(1.45, Math.max(0.55, r)).toFixed(3));
+ customSizeClass = 'cover-preview-size';
+ customSizeStyle = `background: ${pal.colors[1]};`;
+ imgBoxStyle = `aspect-ratio: ${prevRatio};`;
+ } else {
+ const shelfRatio = Number(Math.min(1.75, Math.max(0.48, r)).toFixed(3));
+ customSizeClass = 'w-full';
+ customSizeStyle = `background: ${pal.colors[1]};`;
+ imgBoxStyle = `aspect-ratio: ${shelfRatio};`;
+ }
+ } else if (customRatio) {
  if (isPoster) {
  const maxW = 216;
  const maxH = 224;
@@ -5102,9 +5152,21 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  customSizeStyle = `background: ${pal.colors[1]}; aspect-ratio: ${shelfRatio};`;
  }
  }
+
+ const dedicatedHeaderHtml = hasFullHeader
+ ? (isThumb
+ ? `<div class="w-full h-[6px] shrink-0 relative z-[2]" style="background: ${escapeHtml(pal.colors[1])}; border-bottom: 1px solid ${fullHeaderBorder};"></div>`
+ : `<div class="w-full shrink-0 relative z-[2] flex items-center justify-between" style="height: 13px; height: max(14px, 10.5cqw); padding: 0 5.5cqw; background: ${escapeHtml(pal.colors[1])}; border-bottom: 1px solid ${fullHeaderBorder};">
+ <span class="font-semibold tracking-[0.16em] truncate leading-none" style="font-size: 6.5px; font-size: 4.9cqw; color: ${fullHeaderText};">${escapeHtml(badgeText)}</span>
+ <span class="rounded-full shrink-0" style="width: 4.5px; height: 4.5px; width: 3.3cqw; height: 3.3cqw; background: ${fullHeaderDot};"></span>
+ </div>`)
+ : '';
+
  return `
  <div class="cover-wrap ${variant === 'shelf' ? 'w-full block' : ''}" style="--book-depth: ${depthPx}px;">
- <div class="${frameClass} ${isThumb ? '' : 'cover-cq-box'} relative ${customSizeClass} overflow-hidden" style="${customSizeStyle}">
+ <div class="${frameClass} ${isThumb ? '' : 'cover-cq-box'} relative ${customSizeClass} overflow-hidden flex flex-col" style="${customSizeStyle}">
+ ${dedicatedHeaderHtml}
+ <div class="w-full overflow-hidden relative shrink-0" style="${imgBoxStyle}">
  <img src="${escapeHtml(safeCoverUrl)}" alt="${escapeHtml(displayTitle)}"
  class="w-full h-full object-cover block"
  onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
@@ -5112,26 +5174,21 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  class="w-full h-full p-2.5 flex-col justify-end text-white font-bold text-xs">
  ${escapeHtml(displayTitle)}
  </div>
- ${isFull && badgeText && !isThumb ? `
- <div class="absolute top-0 inset-x-0 bg-black/55 backdrop-blur-[2px] border-b border-white/15 flex items-center justify-between" style="height: 13px; height: 9cqw; padding: 0 5.5cqw;">
- <span class="font-semibold tracking-[0.16em] text-white/90 truncate leading-none" style="font-size: 6.5px; font-size: 4.4cqw;">${escapeHtml(badgeText)}</span>
- <span class="rounded-full bg-white/55 shrink-0" style="width: 4.5px; height: 4.5px; width: 3.2cqw; height: 3.2cqw;"></span>
- </div>` : ''}
- ${isFull && badgeText && isThumb ? `
- <div class="absolute top-0 inset-x-0 h-[6px] bg-black/50 border-b border-white/15"></div>` : ''}
+ </div>
  </div>
  </div>
  `;
  }
 
- // 이미지 미등록 시 단색 에디토리얼 커버 (풀 이미지: 상단 반투명 띠 입력 시 표시 / 노트: 상단 ARCHIVE만 표시)
+ // 이미지 미등록 시 단색 에디토리얼 커버 (풀 이미지: 컬러매칭 전용 헤더 입력 시 표시 / 노트: 상단 ARCHIVE만 표시)
+ const solidHeaderBg = pal.isLight ? shadeHex(pal.colors[1], -0.09) : pal.colors[2];
  let topStrip = '';
  if (isFull && badgeText) {
  topStrip = isThumb
- ? `<div class="w-full h-[6px] bg-black/45 border-b border-white/15 shrink-0"></div>`
- : `<div class="w-full bg-black/45 backdrop-blur-[2px] border-b border-white/15 flex items-center justify-between shrink-0" style="height: 12px; height: 8.5cqw; padding: 0 5.5cqw;">
- <span class="font-semibold tracking-[0.16em] text-white/90 truncate leading-none" style="font-size: 6px; font-size: 4.3cqw;">${escapeHtml(badgeText)}</span>
- <span class="rounded-full bg-white/55 shrink-0" style="width: 5px; height: 5px; width: 3.2cqw; height: 3.2cqw;"></span>
+ ? `<div class="w-full h-[6px] shrink-0" style="background: ${escapeHtml(solidHeaderBg)}; border-bottom: 1px solid ${fullHeaderBorder};"></div>`
+ : `<div class="w-full flex items-center justify-between shrink-0" style="height: 13px; height: max(14px, 10.5cqw); padding: 0 5.5cqw; background: ${escapeHtml(solidHeaderBg)}; border-bottom: 1px solid ${fullHeaderBorder};">
+ <span class="font-semibold tracking-[0.16em] truncate leading-none" style="font-size: 6.5px; font-size: 4.9cqw; color: ${fullHeaderText};">${escapeHtml(badgeText)}</span>
+ <span class="rounded-full shrink-0" style="width: 4.5px; height: 4.5px; width: 3.3cqw; height: 3.3cqw; background: ${fullHeaderDot};"></span>
  </div>`;
  }
 
@@ -6840,10 +6897,10 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  <!-- 우측: 스타일별 컨트롤 (전집 / 풀 이미지 상단 띠 / 노트·단색 글자 배치) -->
  <div class="flex-1 min-w-0 space-y-2.5">
- <!-- 풀 이미지 전용: 상단 반투명 띠 컨트롤 (기종 칩 + 직접입력 · 비우면 숨김) -->
+ <!-- 풀 이미지 전용: 상단 컬러매칭 전용 헤더 컨트롤 (기종 칩 + 직접입력 · 비우면 숨김) -->
  <div id="wf-full-badge-controls" class="hidden space-y-2">
  <div>
- <label class="block text-[10px] font-semibold mb-1" style="color: var(--text-muted);">상단 반투명 띠 <span class="opacity-60">(비우면 숨김)</span></label>
+ <label class="block text-[10px] font-semibold mb-1" style="color: var(--text-muted);">전용 헤더 텍스트 <span class="opacity-60">(비우면 숨김)</span></label>
  <div id="wf-full-badge-presets" class="flex flex-wrap gap-1 mb-1.5">
  ${FULL_BADGE_PRESETS.map(p => `
  <button type="button" data-full-badge="${escapeHtml(p)}"
@@ -6863,7 +6920,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  <button type="button" id="wf-full-badge-clear"
  class="${coverBadge ? '' : 'hidden'} w-7 h-8 rounded-lg border shrink-0 flex items-center justify-center transition active:scale-90"
  style="background: var(--bg-elevated); border-color: var(--border-hairline); color: var(--text-muted);"
- title="상단 띠 숨기기" aria-label="상단 띠 숨기기">
+ title="전용 헤더 숨기기" aria-label="전용 헤더 숨기기">
  ${ICONS.x(12)}
  </button>
  </div>
@@ -7071,7 +7128,13 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  box.style.height = '68px';
  }
  box.style.background = pal.colors[1];
+ if (isFull && coverBadge.trim()) {
+ const phWithHdr = Math.min(76, (parseInt(box.style.height, 10) || 68) + 6);
+ box.style.height = `${phWithHdr}px`;
+ box.innerHTML = `<div class="w-full h-full flex flex-col"><div class="w-full shrink-0" style="height: 6px; background: ${escapeHtml(pal.colors[1])}; border-bottom: 1px solid ${pal.isLight ? 'rgba(15,23,42,0.14)' : 'rgba(255,255,255,0.18)'};"></div><img src="${escapeHtml(previewCoverUrl)}" class="w-full flex-1 min-h-0 object-cover" onerror="this.style.display='none'" /></div>`;
+ } else {
  box.innerHTML = `<img src="${escapeHtml(previewCoverUrl)}" class="w-full h-full object-cover" onerror="this.style.display='none'" />`;
+ }
  clearBtn.classList.remove('hidden');
  if (recropBtn) recropBtn.classList.toggle('hidden', !isLocalImg);
  } else {
@@ -7098,17 +7161,23 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  // 스튜디오 노출 규칙:
  // - 전집: 항상 노출 (상단 이미지 + 색상바)
- // - 풀 이미지: 항상 노출 (이미지 유무 상관없이 상단 반투명 띠 편집 + 이미지 없을 때 단색 글자 편집)
+ // - 풀 이미지: 항상 노출 (이미지 유무 상관없이 컬러매칭 전용 헤더 · 색상 스와치 편집 + 이미지 없을 때 단색 글자 편집)
  // - 노트: 이미지 없을 때만 노출 (단색 톤 + 글자 배치)
  const showStudio = isLit || isFull || !previewCoverUrl;
- const showSwatches = isLit || !previewCoverUrl;
+ const showSwatches = isLit || isFull || !previewCoverUrl;
  const showNormalText = !isLit && !previewCoverUrl;
  const showScale = isLit || !previewCoverUrl;
 
  if (toneWrap) toneWrap.classList.toggle('hidden', !showStudio);
  if (showStudio) {
  if (swatchSection) swatchSection.classList.toggle('hidden', !showSwatches);
- if (toneLbl) toneLbl.textContent = isLit ? '색상바 컬러 (전집)' : '기본 커버 톤';
+ if (toneLbl) {
+ toneLbl.textContent = isLit
+ ? '색상바 컬러 (전집)'
+ : isFull
+ ? (previewCoverUrl ? (coverBadge.trim() ? '전용 헤더 컬러 (풀 이미지)' : '전용 헤더 컬러 (텍스트 입력 시 표시)') : '헤더 · 커버 컬러 (풀 이미지)')
+ : '기본 커버 톤';
+ }
  const tn = document.getElementById('wf-tone-name');
  if (tn) tn.textContent = isLit ? getLitBarInfo(selectedColor).name : pal.name;
  if (studioTitle) {
@@ -7127,7 +7196,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  studioHint.textContent = isLit
  ? '위에서 사진을 넣으면 상단 42% 영역에 자동 배치됩니다'
  : isFull
- ? (previewCoverUrl ? '상단 반투명 띠를 비우면 깨끗한 풀 이미지로 표시됩니다' : '표지 위 글자를 끌어 옮기고 상단 띠를 설정할 수 있습니다')
+ ? (previewCoverUrl ? '전용 헤더는 이미지 바깥 위쪽에 컬러매칭되며, 비우면 숨겨집니다' : '표지 위 글자를 끌어 옮기고 상단 헤더를 설정할 수 있습니다')
  : '표지 위 글자를 직접 끌어 자유롭게 옮길 수 있습니다';
  }
  const canDragText = showNormalText;
@@ -14159,11 +14228,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  17. 오프라인 실행 · 선택형 PWA 서비스 워커 · 오리진 안내 (LL-39, LL-44)
  ========================================================================= */
  const AppOfflineManager = {
- APP_VERSION: 'r26-20261221',
- RELEASE_ID: 'r26-20261221',
- MANIFEST_PATH: './manifest.r26-20261221.json',
+ APP_VERSION: 'r27-20261221',
+ RELEASE_ID: 'r27-20261221',
+ MANIFEST_PATH: './manifest.r27-20261221.json',
  SHELL_CACHE_PREFIX: 'lorelink-shell-',
- SHELL_CACHE_NAME: 'lorelink-shell-r26-20261221',
+ SHELL_CACHE_NAME: 'lorelink-shell-r27-20261221',
  online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
  swStatus: 'single-file', // 'single-file' | 'registering' | 'active' | 'update-ready' | 'not-ready' | 'unsupported'
  swRegistration: null,
