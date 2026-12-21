@@ -7,7 +7,7 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
  <meta name="apple-mobile-web-app-title" content="LoreLink" />
- <meta name="lorelink-release" content="r25-20261221" />
+ <meta name="lorelink-release" content="r26-20261221" />
  <title>LoreLink — 나만의 서재 & 인물관계도</title>
  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
  <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap" />
@@ -1627,7 +1627,13 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  { id: 'purple', name: '비밀', hex: '#7C3AED' }
  ];
 
- const BASE_MEDIA_TYPES = ['책', '문학전집', '게임', '만화', '기타'];
+ const BASE_MEDIA_TYPES = ['책', '게임', '만화', '기타'];
+ const COVER_STYLES = [
+ { id: 'lit', label: '전집' },
+ { id: 'full', label: '풀 이미지' },
+ { id: 'note', label: '노트' }
+ ];
+ const FULL_BADGE_PRESETS = ['PS', 'XB', 'NS', 'PC'];
  const LIT_BAR_PALETTES = [
  { id: '#F59E0B', name: '앰버 옐로', hex: '#F59E0B' },
  { id: '#DC2626', name: '크림슨 레드', hex: '#DC2626' },
@@ -1704,7 +1710,10 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  { id: 'log_p1', date: '2026.10.16', progress: '', text: '왕윤의 연환계 성공 — 여포가 동탁을 베고 퇴장 처리' },
  { id: 'log_p2', date: '2026.10.03', progress: '', text: '복숭아밭에서 유비·관우·장비 의형제 결의' }
  ],
- coverColor: 'terracotta',
+ coverStyle: 'lit',
+ coverColor: '#DC2626',
+ coverBadge: '',
+ litMeta: { series: '세계문학전집', vol: '1', subtitle: 'Romance of the Three Kingdoms', translator: '' },
  coverImage: '',
  memo: '황건적의 난부터 동탁 토벌전까지. 의형제 결의와 동탁(퇴장)·여포(다중 세력)의 배신 구도 정리.',
  updatedAt: Date.now() - 1000,
@@ -1741,7 +1750,10 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  { id: 'log_r1', date: '2026.11.01', progress: '', text: '화공 작전 개시, 동남풍이 불기 시작함' },
  { id: 'log_r2', date: '2026.10.22', progress: '', text: '삼고초려 끝에 제갈량 합류 — 손유동맹 성사' }
  ],
- coverColor: 'navy',
+ coverStyle: 'lit',
+ coverColor: '#2563EB',
+ coverBadge: '',
+ litMeta: { series: '세계문학전집', vol: '2', subtitle: 'Battle of Red Cliffs', translator: '' },
  coverImage: '',
  memo: '도원결의 편에서 작품 복제(퇴장 인물 제외) 후 제갈량·조조·손권·주유를 합류시킨 2부 구성 예시.',
  updatedAt: Date.now() - 2000,
@@ -1778,7 +1790,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  { id: 'log_s1', date: '2026.11.20', progress: '', text: '마니 침실에서 시장님 보라색 반바지 발견(...)' },
  { id: 'log_s2', date: '2026.11.15', progress: '', text: '아비게일 호감도 8하트 달성! 자수정 꾸준히 조공 중' }
  ],
+ coverStyle: 'full',
  coverColor: 'forest',
+ coverBadge: 'PC',
  coverImage: '',
  memo: '펠리컨 마을 호감도 공략 수첩. 주민 카드를 탭하면 최애 선물과 휴무일이 바로 보입니다.',
  updatedAt: Date.now() - 3000,
@@ -1814,7 +1828,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  logs: [
  { id: 'log_c1', date: '2026.11.28', progress: '', text: '삼색이가 편의점 앞에서 깜장이랑 나란히 식빵 굽는 현장 목격' }
  ],
+ coverStyle: 'note',
  coverColor: 'dustyRose',
+ coverBadge: '',
  coverImage: '',
  memo: '우리 아파트 1단지와 편의점 앞 급식소를 둘러싼 치열한 삼각관계 관찰 일지.',
  updatedAt: Date.now() - 4000,
@@ -1939,7 +1955,34 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  return s ? { ...s } : { ...DEFAULT_COVER_TEXT };
  }
 
- const LIT_SERIES_PRESETS = ['게임', '드라마', '영화', '세계문학전집'];
+ const LIT_SERIES_PRESETS = ['세계문학전집', '세계게임전집', '세계만화전집', '세계영화전집', '세계애니전집'];
+
+ function getDefaultCoverStyleForMedia(media) {
+ return String(media || '').trim() === '기타' ? 'note' : 'lit';
+ }
+
+ function sanitizeCoverStyle(raw, media) {
+ if (raw === 'lit' || raw === 'full' || raw === 'note') return raw;
+ return getDefaultCoverStyleForMedia(media);
+ }
+
+ function getEffectiveCoverStyle(work) {
+ return sanitizeCoverStyle(work?.coverStyle, work?.media);
+ }
+
+ function sanitizeCoverBadge(raw) {
+ if (typeof raw !== 'string') return '';
+ return raw.trim().slice(0, 20);
+ }
+
+ function getDefaultLitSeriesForMedia(media) {
+ const m = String(media || '').trim();
+ if (!m || m === '책' || m === '문학전집' || m === '기타') return '세계문학전집';
+ if (m === '게임') return '세계게임전집';
+ if (m === '만화') return '세계만화전집';
+ if (m.endsWith('전집')) return m.slice(0, 24);
+ return `세계${m}전집`.slice(0, 24);
+ }
 
  function sanitizeLitMeta(raw) {
  if (!isPlainObject(raw)) return null;
@@ -1955,10 +1998,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
 
  function getEffectiveLitMeta(work) {
+ const fallbackSeries = getDefaultLitSeriesForMedia(work?.media);
  const s = sanitizeLitMeta(work?.litMeta);
- if (!s) return { series: '세계문학전집', vol: '', subtitle: '', translator: '' };
+ if (!s) return { series: fallbackSeries, vol: '', subtitle: '', translator: '' };
  return {
- series: typeof s.series === 'string' ? s.series : '세계문학전집',
+ series: typeof s.series === 'string' ? s.series : fallbackSeries,
  vol: s.vol || '',
  subtitle: s.subtitle || '',
  translator: s.translator || ''
@@ -2268,6 +2312,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  rating: safeRating,
  review: typeof w.review === 'string' ? w.review : '',
  logs: cleanLogs,
+ coverStyle: sanitizeCoverStyle(w.coverStyle, typeof w.media === 'string' && w.media.trim() ? w.media.trim() : '책'),
+ coverBadge: sanitizeCoverBadge(w.coverBadge),
  coverColor: sanitizeCoverColor(w.coverColor),
  coverImage: safeCoverImg,
  coverImageSourceUrl: sanitizeSafeImageUrl(w.coverImageSourceUrl ?? '', { allowIdbRef: false }) || '',
@@ -2471,6 +2517,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (typeof w.rating !== 'number' || !Number.isFinite(w.rating)) w.rating = 0;
  if (typeof w.review !== 'string') w.review = '';
  if (!Array.isArray(w.logs)) w.logs = [];
+ w.coverStyle = sanitizeCoverStyle(w.coverStyle, w.media);
+ w.coverBadge = sanitizeCoverBadge(w.coverBadge);
  w.coverColor = sanitizeCoverColor(w.coverColor);
  const checkedImg = sanitizeSafeImageUrl(w.coverImage ?? '');
  w.coverImage = checkedImg || '';
@@ -4582,12 +4630,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  return COVER_PALETTES[0];
  }
 
- function getMediaFrameClass(media) {
- if (media === '문학전집') return 'media-lit';
- if (media === '책' || media === '만화') return 'media-book';
- if (media === '드라마') return 'media-drama';
- if (media === '게임') return 'media-game';
- return 'media-other';
+ function getMediaFrameClass(styleOrMedia) {
+ if (styleOrMedia === 'lit') return 'media-lit';
+ if (styleOrMedia === 'full') return 'media-game';
+ if (styleOrMedia === 'note') return 'media-other';
+ return 'media-lit';
  }
 
  function getBookDepthPx(work) {
@@ -4881,10 +4928,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  /* =========================================================================
  7. 매체별 실물 표지 비주얼 빌더
  ========================================================================= */
- function getMediaDefaultAspect(media) {
- if (media === '문학전집') return '0.66 / 1';
- if (media === '드라마') return '0.68 / 1';
- if (media === '게임') return '0.74 / 1';
+ function getMediaDefaultAspect(style) {
+ if (style === 'lit') return '0.66 / 1';
+ if (style === 'full') return '0.74 / 1';
  return '0.70 / 1';
  }
 
@@ -5001,19 +5047,22 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
 
  function renderCoverArtHTML(work, variant = 'shelf') {
- if (work && work.media === '문학전집') {
+ const coverStyle = getEffectiveCoverStyle(work);
+ if (coverStyle === 'lit') {
  return renderLitCollectionCoverHTML(work, variant);
  }
 
  const pal = getPalette(work.coverColor);
- const frameClass = getMediaFrameClass(work.media);
+ const frameClass = getMediaFrameClass(coverStyle);
  const depthPx = getBookDepthPx(work);
- const isBookLike = work.media === '책' || work.media === '만화';
+ const isFull = coverStyle === 'full';
+ const isNote = coverStyle === 'note';
  const isPreview = variant === 'preview';
  const isThumb = variant === 'thumb';
  const isPoster = variant === 'poster';
  const displayTitle = (work.title || '').trim() || '작품 제목';
- const mediaAspect = getMediaDefaultAspect(work.media);
+ const mediaAspect = getMediaDefaultAspect(coverStyle);
+ const badgeText = isFull ? sanitizeCoverBadge(work.coverBadge) : '';
 
  const sizeClass =
  isPoster ? 'w-[150px] sm:w-[168px]' :
@@ -5022,9 +5071,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  'w-full';
  const defaultAspectStyle = isThumb ? '' : ` aspect-ratio: ${mediaAspect};`;
 
- // 표지 이미지가 등록된 경우 (자유 비율 coverRatio 지원)
+ // 표지 이미지가 등록된 경우 (풀 이미지·노트 공용, 자유 비율 coverRatio 지원 · 미리보기에서도 실시간 띠 표시)
  const safeCoverUrl = ImageStore.resolveDisplayUrl(work.coverImage);
- if (safeCoverUrl && !isPreview) {
+ if (safeCoverUrl) {
  const customRatio = sanitizeCoverRatio(work.coverRatio);
  let customSizeClass = sizeClass;
  let customSizeStyle = `background: ${pal.colors[1]};${defaultAspectStyle}`;
@@ -5043,6 +5092,10 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const th = customRatio >= (maxTw / maxTh) ? Math.max(30, Math.round(maxTw / customRatio)) : maxTh;
  customSizeClass = '';
  customSizeStyle = `background: ${pal.colors[1]}; width: ${tw}px; height: ${th}px;`;
+ } else if (isPreview) {
+ const prevRatio = Number(Math.min(1.45, Math.max(0.55, customRatio)).toFixed(3));
+ customSizeClass = 'cover-preview-size';
+ customSizeStyle = `background: ${pal.colors[1]}; aspect-ratio: ${prevRatio};`;
  } else {
  const shelfRatio = Number(Math.min(1.75, Math.max(0.48, customRatio)).toFixed(3));
  customSizeClass = 'w-full';
@@ -5051,7 +5104,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  return `
  <div class="cover-wrap ${variant === 'shelf' ? 'w-full block' : ''}" style="--book-depth: ${depthPx}px;">
- <div class="${frameClass} relative ${customSizeClass} overflow-hidden" style="${customSizeStyle}">
+ <div class="${frameClass} ${isThumb ? '' : 'cover-cq-box'} relative ${customSizeClass} overflow-hidden" style="${customSizeStyle}">
  <img src="${escapeHtml(safeCoverUrl)}" alt="${escapeHtml(displayTitle)}"
  class="w-full h-full object-cover block"
  onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
@@ -5059,53 +5112,45 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  class="w-full h-full p-2.5 flex-col justify-end text-white font-bold text-xs">
  ${escapeHtml(displayTitle)}
  </div>
- ${work.media === '드라마' && !isThumb ? `
- <div class="absolute top-0 inset-x-0 h-[13px] bg-black/55 backdrop-blur-[2px] border-b border-white/15 flex items-center justify-center">
- <span class="text-[6.5px] font-semibold tracking-[0.22em] text-white/80">SERIES</span>
+ ${isFull && badgeText && !isThumb ? `
+ <div class="absolute top-0 inset-x-0 bg-black/55 backdrop-blur-[2px] border-b border-white/15 flex items-center justify-between" style="height: 13px; height: 9cqw; padding: 0 5.5cqw;">
+ <span class="font-semibold tracking-[0.16em] text-white/90 truncate leading-none" style="font-size: 6.5px; font-size: 4.4cqw;">${escapeHtml(badgeText)}</span>
+ <span class="rounded-full bg-white/55 shrink-0" style="width: 4.5px; height: 4.5px; width: 3.2cqw; height: 3.2cqw;"></span>
  </div>` : ''}
- ${work.media === '게임' && !isThumb ? `
- <div class="absolute top-0 inset-x-0 h-[12px] bg-black/55 border-b border-white/15 flex items-center px-2">
- <span class="text-[6.5px] font-semibold tracking-[0.16em] text-white/80">GAME</span>
- </div>` : ''}
+ ${isFull && badgeText && isThumb ? `
+ <div class="absolute top-0 inset-x-0 h-[6px] bg-black/50 border-b border-white/15"></div>` : ''}
  </div>
  </div>
  `;
  }
 
- // 기본 에디토리얼 커버 (cqw 비례 레이아웃으로 미리보기·선반·대형 카드 1:1 줄바꿈/위치 일치)
+ // 이미지 미등록 시 단색 에디토리얼 커버 (풀 이미지: 상단 반투명 띠 입력 시 표시 / 노트: 상단 ARCHIVE만 표시)
  let topStrip = '';
- if (work.media === '드라마') {
- topStrip = isThumb
- ? `<div class="w-full h-[7px] bg-black/45 border-b border-white/15 shrink-0"></div>`
- : `<div class="w-full bg-black/45 border-b border-white/15 flex items-center justify-center shrink-0" style="height: 12px; height: 8.5cqw;">
- <span class="font-semibold tracking-[0.22em] text-white/75 leading-none" style="font-size: 6px; font-size: 4.1cqw;">SERIES</span>
- </div>`;
- } else if (work.media === '게임') {
+ if (isFull && badgeText) {
  topStrip = isThumb
  ? `<div class="w-full h-[6px] bg-black/45 border-b border-white/15 shrink-0"></div>`
- : `<div class="w-full bg-black/45 border-b border-white/15 flex items-center justify-between shrink-0" style="height: 11px; height: 8cqw; padding: 0 5cqw;">
- <span class="font-semibold tracking-[0.16em] text-white/75 leading-none" style="font-size: 6px; font-size: 4.1cqw;">EDITION</span>
- <span class="rounded-full bg-white/50" style="width: 5px; height: 5px; width: 3.4cqw; height: 3.4cqw;"></span>
+ : `<div class="w-full bg-black/45 backdrop-blur-[2px] border-b border-white/15 flex items-center justify-between shrink-0" style="height: 12px; height: 8.5cqw; padding: 0 5.5cqw;">
+ <span class="font-semibold tracking-[0.16em] text-white/90 truncate leading-none" style="font-size: 6px; font-size: 4.3cqw;">${escapeHtml(badgeText)}</span>
+ <span class="rounded-full bg-white/55 shrink-0" style="width: 5px; height: 5px; width: 3.2cqw; height: 3.2cqw;"></span>
  </div>`;
  }
 
- const isOther = !['책', '만화', '드라마', '게임', '문학전집'].includes(work.media);
  const titleInk = pal.textColor || '#FFFFFF';
  const ct = getEffectiveCoverText(work);
 
  const padFallback = isPoster
- ? (isOther ? '14px 14px 14px 28px' : isBookLike ? '14px 14px 14px 21px' : '14px')
- : (isOther ? '10px 10px 10px 20px' : isBookLike ? '10px 10px 10px 15px' : '10px');
- const padCqw = isOther ? '9cqw 9cqw 9cqw 18.5cqw' : isBookLike ? '9cqw 9cqw 9cqw 13.5cqw' : '9cqw';
+ ? (isNote ? '14px 14px 14px 28px' : '14px')
+ : (isNote ? '10px 10px 10px 20px' : '10px');
+ const padCqw = isNote ? '9cqw 9cqw 9cqw 18.5cqw' : '9cqw';
 
  const fallbackBasePx = isPoster ? 17 : isPreview ? 12.3 : 12;
  const titleFontPx = Number((fallbackBasePx * ct.scale).toFixed(1));
  const titleFontCqw = Number((11.0 * ct.scale).toFixed(2));
  const dragCueClass = isPreview ? (pal.isLight ? 'cover-text-draggable-dark' : 'cover-text-draggable') : '';
- const eyebrowText = isOther ? `${work.media} · NOTE` : work.media;
- const footerLeft = isOther ? 'ARCHIVE' : 'LORELINK';
- const footerRight = isOther ? `${work.nodes?.length || 0}P` : `${work.nodes?.length || 0} · ${work.edges?.length || 0}`;
- const thumbLeftPad = isOther ? 'pl-3' : isBookLike ? 'pl-2.5' : '';
+ const eyebrowText = isNote ? 'ARCHIVE' : (work.media || '');
+ const footerLeft = 'LORELINK';
+ const footerRight = isNote ? `${work.nodes?.length || 0}P` : `${work.nodes?.length || 0} · ${work.edges?.length || 0}`;
+ const thumbLeftPad = isNote ? 'pl-3' : '';
 
  return `
  <div class="cover-wrap ${variant === 'shelf' ? 'w-full block' : ''}" style="--book-depth: ${depthPx}px;">
@@ -5124,7 +5169,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  <div class="font-semibold tracking-[0.15em] uppercase opacity-75 truncate leading-none" style="font-size: 7px; font-size: 4.8cqw; color: ${pal.accent};">
  ${escapeHtml(eyebrowText)}
  </div>
- ${!isOther ? `<div class="opacity-45" style="width: 14px; width: 11cqw; height: 1px; margin-top: 4px; margin-top: 3cqw; background: ${pal.accent};"></div>` : ''}
+ ${!isNote ? `<div class="opacity-45" style="width: 14px; width: 11cqw; height: 1px; margin-top: 4px; margin-top: 3cqw; background: ${pal.accent};"></div>` : ''}
  </div>
  <div data-cover-text-zone="true" class="relative flex-1 min-h-0" style="margin: 3px 0; margin: 2.5cqw 0;">
  ${isPreview ? `
@@ -6610,15 +6655,22 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  clearConnectModeIfActive();
  const editing = workId ? appData.works.find(w => w.id === workId) : null;
  let selectedMedia = editing ? editing.media : '책';
+ let selectedStyle = editing ? getEffectiveCoverStyle(editing) : getDefaultCoverStyleForMedia(selectedMedia);
+ let styleManuallyChosen = Boolean(editing);
  let selectedStatus = editing ? editing.status : '감상 중';
- let selectedColor = editing ? (editing.coverColor || 'navy') : 'navy';
+ let selectedColor = editing
+ ? (editing.coverColor || (selectedStyle === 'lit' ? '#F59E0B' : 'navy'))
+ : (selectedStyle === 'lit' ? '#F59E0B' : 'navy');
  let coverImage = editing ? (editing.coverImage || '') : '';
  let coverImageSourceUrl = editing ? (editing.coverImageSourceUrl || (coverImage.startsWith('http') ? coverImage : '')) : '';
  let coverRatio = editing && coverImage ? sanitizeCoverRatio(editing.coverRatio) : null;
  let coverText = getEffectiveCoverText(editing);
- let litMeta = getEffectiveLitMeta(editing);
- let savedNormalColor = (editing && editing.media !== '문학전집') ? (editing.coverColor || 'navy') : 'navy';
- let savedLitColor = (editing && editing.media === '문학전집') ? getLitBarInfo(editing.coverColor).hex : '#F59E0B';
+ let litMeta = getEffectiveLitMeta(editing || { media: selectedMedia });
+ let litSeriesAuto = !editing || (litMeta.series === getDefaultLitSeriesForMedia(selectedMedia));
+ let coverBadge = editing ? sanitizeCoverBadge(editing.coverBadge) : '';
+ let isCustomBadgeMode = Boolean(coverBadge && !FULL_BADGE_PRESETS.includes(coverBadge));
+ let savedNormalColor = (selectedStyle !== 'lit') ? (editing ? (editing.coverColor || 'navy') : 'navy') : 'navy';
+ let savedLitColor = (selectedStyle === 'lit') ? getLitBarInfo(selectedColor).hex : '#F59E0B';
  let lastConfirmedCover = coverImage;
  let lastConfirmedSourceUrl = coverImageSourceUrl;
  let lastConfirmedRatio = coverRatio;
@@ -6713,10 +6765,16 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
  </div>
 
- <!-- 표지 이미지 (앨범 업로드 · URL) / 기본 단색 톤 -->
+ <!-- 표지 스타일 (매체와 독립 선택: 전집 / 풀 이미지 / 노트) -->
+ <div>
+ <label class="block text-[11.5px] font-bold mb-1.5" style="color: var(--text-secondary);">표지 스타일</label>
+ <div id="wf-style-group" class="grid grid-cols-3 gap-1.5"></div>
+ </div>
+
+ <!-- 표지 이미지 (앨범 업로드 · URL) / 스타일별 스튜디오 -->
  <div>
  <div class="flex items-center justify-between mb-1.5">
- <label class="text-[11.5px] font-bold" style="color: var(--text-secondary);">표지 이미지 / 기본 단색 톤</label>
+ <label class="text-[11.5px] font-bold" style="color: var(--text-secondary);">표지 이미지 / 커스텀</label>
  <button type="button" id="wf-clear-img" class="${coverImage ? '' : 'hidden'} text-[11px] font-semibold underline"
  style="color: var(--text-muted);">이미지 제거</button>
  </div>
@@ -6759,11 +6817,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
  </div>
 
- <!-- 기본 단색 커버 톤 / 문학전집 색상바 + 실시간 표지 편집기 -->
+ <!-- 색상 선택 + 실시간 표지 편집 스튜디오 -->
  <div id="wf-cover-tone-wrap" class="mt-2.5 px-1 space-y-3">
- <div class="space-y-2">
+ <div id="wf-swatch-section" class="space-y-2">
  <div class="flex items-center justify-between">
- <span id="wf-tone-label" class="text-[11.5px] font-medium" style="color: var(--text-muted);">기본 커버 톤</span>
+ <span id="wf-tone-label" class="text-[11.5px] font-medium" style="color: var(--text-muted);">색상바 컬러 (전집)</span>
  <span id="wf-tone-name" class="text-[11px] font-semibold" style="color: var(--text-secondary);"></span>
  </div>
  <div id="wf-color-swatches" class="flex flex-wrap items-center gap-2"></div>
@@ -6772,16 +6830,47 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  <!-- 실시간 표지 미리보기 & 편집 스튜디오 -->
  <div class="p-3 rounded-2xl border space-y-2.5" style="background: var(--bg-subtle); border-color: var(--border-hairline);">
  <div class="flex items-center justify-between gap-2">
- <span id="wf-studio-title" class="text-[11.5px] font-bold" style="color: var(--text-secondary);">표지 글자 위치 · 크기</span>
+ <span id="wf-studio-title" class="text-[11.5px] font-bold" style="color: var(--text-secondary);">전집 표지 프리셋</span>
  <button type="button" id="wf-text-reset" class="text-[10.5px] font-semibold underline" style="color: var(--text-muted);">기본값</button>
  </div>
 
  <div class="flex items-center gap-3.5">
  <!-- 좌측: 실시간 라이브 북커버 -->
- <div id="wf-text-stage" class="shrink-0 select-none cursor-grab active:cursor-grabbing" style="touch-action: none;" title="글자를 끌어 원하는 위치로 이동하세요"></div>
+ <div id="wf-text-stage" class="shrink-0 select-none cursor-grab active:cursor-grabbing" style="touch-action: none;" title="실시간 표지 미리보기"></div>
 
- <!-- 우측: 일반 표지 컨트롤 (정렬·위치) 또는 문학전집 컨트롤 (권·원제·옮긴이) + 공통 크기 슬라이더 -->
+ <!-- 우측: 스타일별 컨트롤 (전집 / 풀 이미지 상단 띠 / 노트·단색 글자 배치) -->
  <div class="flex-1 min-w-0 space-y-2.5">
+ <!-- 풀 이미지 전용: 상단 반투명 띠 컨트롤 (기종 칩 + 직접입력 · 비우면 숨김) -->
+ <div id="wf-full-badge-controls" class="hidden space-y-2">
+ <div>
+ <label class="block text-[10px] font-semibold mb-1" style="color: var(--text-muted);">상단 반투명 띠 <span class="opacity-60">(비우면 숨김)</span></label>
+ <div id="wf-full-badge-presets" class="flex flex-wrap gap-1 mb-1.5">
+ ${FULL_BADGE_PRESETS.map(p => `
+ <button type="button" data-full-badge="${escapeHtml(p)}"
+ class="h-6 px-2 rounded-md text-[10.5px] font-bold border transition active:scale-95">
+ ${escapeHtml(p)}
+ </button>
+ `).join('')}
+ <button type="button" data-full-badge="__custom__"
+ class="h-6 px-2 rounded-md text-[10.5px] font-bold border border-dashed transition active:scale-95">
+ 직접입력
+ </button>
+ </div>
+ <div class="flex items-center gap-1">
+ <input id="wf-full-badge-input" type="text" maxlength="20" value="${escapeHtml(coverBadge)}" placeholder="예: PS5, NS2 (비우면 숨김)"
+ class="flex-1 min-w-0 h-8 px-2.5 rounded-lg text-[11.5px] font-semibold border focus:outline-none"
+ style="background: var(--bg-elevated); border-color: var(--border-hairline); color: var(--text-primary);" />
+ <button type="button" id="wf-full-badge-clear"
+ class="${coverBadge ? '' : 'hidden'} w-7 h-8 rounded-lg border shrink-0 flex items-center justify-center transition active:scale-90"
+ style="background: var(--bg-elevated); border-color: var(--border-hairline); color: var(--text-muted);"
+ title="상단 띠 숨기기" aria-label="상단 띠 숨기기">
+ ${ICONS.x(12)}
+ </button>
+ </div>
+ </div>
+ </div>
+
+ <!-- 단색 커버(풀 이미지 미등록 · 노트 미등록) 전용: 글자 가로/세로 위치 -->
  <div id="wf-normal-text-controls" class="space-y-2.5">
  <div>
  <div class="text-[10.5px] font-semibold mb-1" style="color: var(--text-muted);">가로 정렬 · 위치</div>
@@ -6802,6 +6891,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
  </div>
 
+ <!-- 전집 전용: 상단 분류 문구 · 권 번호 · 옮긴이 · 하단 원제 -->
  <div id="wf-lit-controls" class="hidden space-y-2">
  <div>
  <label class="block text-[10px] font-semibold mb-1" style="color: var(--text-muted);">상단 분류 문구 <span class="opacity-60">(선택 · 직접입력)</span></label>
@@ -6813,7 +6903,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </button>
  `).join('')}
  </div>
- <input id="wf-lit-series" type="text" maxlength="24" value="${escapeHtml(litMeta.series)}" placeholder="직접 입력 (예: 게임, 드라마, 영화)"
+ <input id="wf-lit-series" type="text" maxlength="24" value="${escapeHtml(litMeta.series)}" placeholder="직접 입력 (예: 세계문학전집, 세계게임전집)"
  class="w-full min-w-0 h-8 px-2.5 rounded-lg text-[11.5px] font-semibold border focus:outline-none"
  style="background: var(--bg-elevated); border-color: var(--border-hairline); color: var(--text-primary);" />
  </div>
@@ -6839,7 +6929,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
  </div>
 
- <div>
+ <div id="wf-scale-control-wrap">
  <div class="flex items-center justify-between text-[10.5px] font-semibold mb-1" style="color: var(--text-muted);">
  <span id="wf-text-scale-title">글자 크기</span>
  <div class="flex items-center gap-1">
@@ -6857,7 +6947,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
 
  <div class="flex items-center justify-between text-[10px]" style="color: var(--text-muted);">
- <span id="wf-studio-hint">표지 위 글자를 직접 끌어 자유롭게 옮길 수 있습니다</span>
+ <span id="wf-studio-hint">위에서 사진을 넣으면 상단 42% 영역에 자동 배치됩니다</span>
  <span id="wf-text-coord-lbl" class="font-mono shrink-0"></span>
  </div>
  </div>
@@ -6893,19 +6983,78 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
  `);
 
+ function getEffectiveActiveMedia() {
+ if (isCustomMediaMode) {
+ const typed = (document.getElementById('wf-custom-media-input')?.value || '').trim();
+ return typed || selectedMedia;
+ }
+ return selectedMedia;
+ }
+
+ function switchCoverStyle(nextStyle, isManual = true) {
+ const prevStyle = selectedStyle;
+ if (isManual) styleManuallyChosen = true;
+ if (nextStyle === prevStyle) {
+ renderStylePills();
+ refreshPreview();
+ return;
+ }
+ if (nextStyle === 'lit' && prevStyle !== 'lit') {
+ savedNormalColor = selectedColor;
+ selectedColor = savedLitColor || '#F59E0B';
+ } else if (nextStyle !== 'lit' && prevStyle === 'lit') {
+ savedLitColor = getLitBarInfo(selectedColor).hex;
+ selectedColor = savedNormalColor || 'navy';
+ }
+ selectedStyle = nextStyle;
+ renderStylePills();
+ renderColorSwatches();
+ refreshPreview();
+ }
+
+ function syncLitSeriesWithMedia(mediaVal) {
+ if (!litSeriesAuto) return;
+ const nextSeries = getDefaultLitSeriesForMedia(mediaVal);
+ litMeta.series = nextSeries;
+ const inp = document.getElementById('wf-lit-series');
+ if (inp) inp.value = nextSeries;
+ }
+
+ function renderStylePills() {
+ const grp = document.getElementById('wf-style-group');
+ if (!grp) return;
+ grp.innerHTML = COVER_STYLES.map(st => {
+ const active = selectedStyle === st.id;
+ return `<button type="button" data-cover-style="${st.id}"
+ class="h-9 rounded-xl text-[12px] font-semibold border transition active:scale-95"
+ style="background: ${active ? 'var(--accent-solid)' : 'var(--bg-subtle)'}; color: ${active ? 'var(--accent-solid-fg)' : 'var(--text-secondary)'}; border-color: ${active ? 'var(--accent-solid)' : 'var(--border-hairline)'};">
+ ${st.label}
+ </button>`;
+ }).join('');
+ grp.querySelectorAll('[data-cover-style]').forEach(btn => {
+ btn.onclick = () => switchCoverStyle(btn.dataset.coverStyle, true);
+ });
+ }
+
  function refreshPreview() {
  const box = document.getElementById('wf-preview-box');
  const clearBtn = document.getElementById('wf-clear-img');
  const recropBtn = document.getElementById('wf-recrop-btn');
  const toneWrap = document.getElementById('wf-cover-tone-wrap');
+ const swatchSection = document.getElementById('wf-swatch-section');
  const toneLbl = document.getElementById('wf-tone-label');
  const studioTitle = document.getElementById('wf-studio-title');
  const normalCtrls = document.getElementById('wf-normal-text-controls');
  const litCtrls = document.getElementById('wf-lit-controls');
+ const fullBadgeCtrls = document.getElementById('wf-full-badge-controls');
+ const scaleWrap = document.getElementById('wf-scale-control-wrap');
  const studioHint = document.getElementById('wf-studio-hint');
  const scaleTitle = document.getElementById('wf-text-scale-title');
  const textStage = document.getElementById('wf-text-stage');
- const isLit = !isCustomMediaMode && selectedMedia === '문학전집';
+ const activeMedia = getEffectiveActiveMedia();
+ const isLit = selectedStyle === 'lit';
+ const isFull = selectedStyle === 'full';
+ const isNote = selectedStyle === 'note';
  const pal = getPalette(selectedColor);
  const previewCoverUrl = ImageStore.resolveDisplayUrl(coverImage);
  const isLocalImg = Boolean(originalAlbumFile || ImageStore.extractId(coverImage) || (previewCoverUrl && previewCoverUrl.startsWith('data:image/')));
@@ -6941,30 +7090,51 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>`;
  } else {
  box.style.background = `linear-gradient(155deg, ${pal.colors[0]}, ${pal.colors[2]})`;
- box.innerHTML = `<span class="px-1 text-center leading-tight opacity-90" style="color:${pal.textColor || '#FFFFFF'}">${escapeHtml(selectedMedia)}</span>`;
+ box.innerHTML = `<span class="px-1 text-center leading-tight opacity-90" style="color:${pal.textColor || '#FFFFFF'}">${escapeHtml(isNote ? 'NOTE' : (coverBadge || activeMedia))}</span>`;
  }
  clearBtn.classList.add('hidden');
  if (recropBtn) recropBtn.classList.add('hidden');
  }
 
- // 문학전집은 이미지가 있어도 상단 명화 + 하단 색상바 스튜디오를 항상 노출
- const showStudio = isLit || !previewCoverUrl;
+ // 스튜디오 노출 규칙:
+ // - 전집: 항상 노출 (상단 이미지 + 색상바)
+ // - 풀 이미지: 항상 노출 (이미지 유무 상관없이 상단 반투명 띠 편집 + 이미지 없을 때 단색 글자 편집)
+ // - 노트: 이미지 없을 때만 노출 (단색 톤 + 글자 배치)
+ const showStudio = isLit || isFull || !previewCoverUrl;
+ const showSwatches = isLit || !previewCoverUrl;
+ const showNormalText = !isLit && !previewCoverUrl;
+ const showScale = isLit || !previewCoverUrl;
+
  if (toneWrap) toneWrap.classList.toggle('hidden', !showStudio);
  if (showStudio) {
- if (toneLbl) toneLbl.textContent = isLit ? '색상바 컬러 (문학전집)' : '기본 커버 톤';
+ if (swatchSection) swatchSection.classList.toggle('hidden', !showSwatches);
+ if (toneLbl) toneLbl.textContent = isLit ? '색상바 컬러 (전집)' : '기본 커버 톤';
  const tn = document.getElementById('wf-tone-name');
  if (tn) tn.textContent = isLit ? getLitBarInfo(selectedColor).name : pal.name;
- if (studioTitle) studioTitle.textContent = isLit ? '문학전집 표지 프리셋' : '표지 글자 위치 · 크기';
- if (normalCtrls) normalCtrls.classList.toggle('hidden', isLit);
+ if (studioTitle) {
+ studioTitle.textContent = isLit
+ ? '전집 표지 프리셋'
+ : isFull
+ ? (previewCoverUrl ? '풀 이미지 표지 프리셋' : '풀 이미지 · 단색 표지')
+ : '노트 표지 · 글자 위치';
+ }
  if (litCtrls) litCtrls.classList.toggle('hidden', !isLit);
+ if (fullBadgeCtrls) fullBadgeCtrls.classList.toggle('hidden', !isFull);
+ if (normalCtrls) normalCtrls.classList.toggle('hidden', !showNormalText);
+ if (scaleWrap) scaleWrap.classList.toggle('hidden', !showScale);
  if (scaleTitle) scaleTitle.textContent = isLit ? '제목 크기' : '글자 크기';
- if (studioHint) studioHint.textContent = isLit
- ? '위에서 사진을 넣으면 상단 42% 명화 영역에 자동 배치됩니다'
+ if (studioHint) {
+ studioHint.textContent = isLit
+ ? '위에서 사진을 넣으면 상단 42% 영역에 자동 배치됩니다'
+ : isFull
+ ? (previewCoverUrl ? '상단 반투명 띠를 비우면 깨끗한 풀 이미지로 표시됩니다' : '표지 위 글자를 끌어 옮기고 상단 띠를 설정할 수 있습니다')
  : '표지 위 글자를 직접 끌어 자유롭게 옮길 수 있습니다';
+ }
+ const canDragText = showNormalText;
  if (textStage) {
- textStage.classList.toggle('cursor-grab', !isLit);
- textStage.classList.toggle('active:cursor-grabbing', !isLit);
- textStage.title = isLit ? '문학전집 실시간 미리보기' : '글자를 끌어 원하는 위치로 이동하세요';
+ textStage.classList.toggle('cursor-grab', canDragText);
+ textStage.classList.toggle('active:cursor-grabbing', canDragText);
+ textStage.title = canDragText ? '글자를 끌어 원하는 위치로 이동하세요' : '실시간 표지 미리보기';
  }
  renderTextStage();
  }
@@ -6974,13 +7144,15 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const scaleInp = document.getElementById('wf-text-scale');
  const scaleLbl = document.getElementById('wf-text-scale-lbl');
  const coordLbl = document.getElementById('wf-text-coord-lbl');
- const isLit = !isCustomMediaMode && selectedMedia === '문학전집';
+ const isLit = selectedStyle === 'lit';
+ const hasCoverImg = Boolean(ImageStore.resolveDisplayUrl(coverImage));
+ const showCoord = !isLit && !hasCoverImg;
  const pct = Math.round(coverText.scale * 100);
  if (scaleInp && Number(scaleInp.value) !== pct) scaleInp.value = String(pct);
  if (scaleLbl) scaleLbl.textContent = `${pct}%`;
  if (coordLbl) {
- coordLbl.classList.toggle('hidden', isLit);
- if (!isLit) coordLbl.textContent = `${Math.round(coverText.x)}%, ${Math.round(coverText.y)}%`;
+ coordLbl.classList.toggle('hidden', !showCoord);
+ if (showCoord) coordLbl.textContent = `${Math.round(coverText.x)}%, ${Math.round(coverText.y)}%`;
  }
 
  document.querySelectorAll('[data-ct-align]').forEach(btn => {
@@ -7005,21 +7177,37 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  btn.style.color = act ? 'var(--accent-solid-fg)' : 'var(--text-secondary)';
  btn.style.borderColor = act ? 'var(--accent-solid)' : 'var(--border-hairline)';
  });
+
+ const curBadge = coverBadge.trim();
+ const isPresetBadge = FULL_BADGE_PRESETS.includes(curBadge);
+ document.querySelectorAll('[data-full-badge]').forEach(btn => {
+ const val = btn.dataset.fullBadge;
+ const act = val === '__custom__'
+ ? (isCustomBadgeMode || (Boolean(curBadge) && !isPresetBadge))
+ : (!isCustomBadgeMode && curBadge === val);
+ btn.style.background = act ? 'var(--accent-solid)' : 'var(--bg-elevated)';
+ btn.style.color = act ? 'var(--accent-solid-fg)' : 'var(--text-secondary)';
+ btn.style.borderColor = act ? 'var(--accent-solid)' : 'var(--border-hairline)';
+ });
+ const badgeClr = document.getElementById('wf-full-badge-clear');
+ if (badgeClr) badgeClr.classList.toggle('hidden', !curBadge);
  }
 
  function renderTextStage() {
  const stage = document.getElementById('wf-text-stage');
  if (!stage) return;
- const isLit = !isCustomMediaMode && selectedMedia === '문학전집';
  const liveTitle = (document.getElementById('wf-title')?.value || '').trim() || '작품 제목';
  const liveAuthor = (document.getElementById('wf-author')?.value || '').trim();
  const previewWork = {
  title: liveTitle,
  author: liveAuthor,
- media: selectedMedia,
+ media: getEffectiveActiveMedia(),
  status: selectedStatus,
+ coverStyle: selectedStyle,
+ coverBadge,
  coverColor: selectedColor,
- coverImage: isLit ? coverImage : '',
+ coverImage: (selectedStyle === 'lit' || selectedStyle === 'full') ? coverImage : '',
+ coverRatio,
  coverText,
  litMeta,
  nodes: editing ? editing.nodes : [],
@@ -7050,31 +7238,29 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  grp.querySelectorAll('button').forEach(btn => {
  btn.onclick = () => {
- const prevMedia = selectedMedia;
  const m = btn.dataset.m;
  if (m === '__custom__') {
  isCustomMediaMode = true;
- if (prevMedia === '문학전집') {
- savedLitColor = getLitBarInfo(selectedColor).hex;
- selectedColor = savedNormalColor || 'navy';
- }
  document.getElementById('wf-custom-media-wrap').classList.remove('hidden');
+ const customVal = (document.getElementById('wf-custom-media-input')?.value || '').trim();
+ if (!styleManuallyChosen) switchCoverStyle('lit', false);
+ if (customVal) syncLitSeriesWithMedia(customVal);
+ renderMediaPills();
+ refreshPreview();
  document.getElementById('wf-custom-media-input').focus();
  } else {
  isCustomMediaMode = false;
- if (m === '문학전집' && prevMedia !== '문학전집') {
- savedNormalColor = selectedColor;
- selectedColor = savedLitColor || '#F59E0B';
- } else if (m !== '문학전집' && prevMedia === '문학전집') {
- savedLitColor = getLitBarInfo(selectedColor).hex;
- selectedColor = savedNormalColor || 'navy';
- }
  selectedMedia = m;
  document.getElementById('wf-custom-media-wrap').classList.add('hidden');
+ syncLitSeriesWithMedia(m);
+ if (!styleManuallyChosen) {
+ switchCoverStyle(getDefaultCoverStyleForMedia(m), false);
+ } else {
+ renderStylePills();
+ refreshPreview();
  }
  renderMediaPills();
- renderColorSwatches();
- refreshPreview();
+ }
  };
  });
  }
@@ -7124,7 +7310,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  function renderColorSwatches() {
  const box = document.getElementById('wf-color-swatches');
- const isLit = !isCustomMediaMode && selectedMedia === '문학전집';
+ const isLit = selectedStyle === 'lit';
  const paletteList = isLit ? LIT_BAR_PALETTES : COVER_PALETTES;
  const normSelected = isLit ? getLitBarInfo(selectedColor).hex : selectedColor;
  const isPresetMatch = paletteList.some(p => (isLit ? p.hex.toUpperCase() === normSelected.toUpperCase() : p.id === normSelected));
@@ -7176,29 +7362,33 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
 
  renderMediaPills();
+ renderStylePills();
  renderStatusPills();
  renderRatingStars();
  renderColorSwatches();
  refreshPreview();
 
- // 제목·저자·문학전집 메타 입력 시 실시간 표지 미리보기 동기화
+ // 제목·저자·전집 메타·풀 이미지 상단 띠 입력 시 실시간 표지 미리보기 동기화
  document.getElementById('wf-title').addEventListener('input', () => {
- if (!coverImage || (!isCustomMediaMode && selectedMedia === '문학전집')) renderTextStage();
+ if (!coverImage || selectedStyle === 'lit') renderTextStage();
  });
  document.getElementById('wf-author').addEventListener('input', () => {
- if (!isCustomMediaMode && selectedMedia === '문학전집') renderTextStage();
+ if (selectedStyle === 'lit') renderTextStage();
  });
  document.querySelectorAll('[data-lit-series]').forEach(btn => {
  btn.onclick = () => {
  const val = btn.dataset.litSeries;
  litMeta.series = val;
+ litSeriesAuto = (val === getDefaultLitSeriesForMedia(getEffectiveActiveMedia()));
  const inp = document.getElementById('wf-lit-series');
  if (inp) inp.value = val;
  renderTextStage();
  };
  });
  document.getElementById('wf-lit-series').addEventListener('input', (e) => {
- litMeta.series = e.target.value.slice(0, 24);
+ const val = e.target.value.slice(0, 24);
+ litMeta.series = val;
+ litSeriesAuto = (val.trim() === getDefaultLitSeriesForMedia(getEffectiveActiveMedia()));
  renderTextStage();
  });
  document.getElementById('wf-lit-vol').addEventListener('input', (e) => {
@@ -7213,6 +7403,37 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  litMeta.subtitle = e.target.value.slice(0, 60);
  renderTextStage();
  });
+
+ // 풀 이미지 상단 반투명 띠 기종 프리셋 · 직접입력 · 지우기 바인딩
+ document.querySelectorAll('[data-full-badge]').forEach(btn => {
+ btn.onclick = () => {
+ const val = btn.dataset.fullBadge;
+ const inp = document.getElementById('wf-full-badge-input');
+ if (val === '__custom__') {
+ isCustomBadgeMode = true;
+ syncCoverTextControls();
+ if (inp) { inp.focus(); inp.select(); }
+ return;
+ }
+ isCustomBadgeMode = false;
+ coverBadge = (coverBadge === val) ? '' : val;
+ if (inp) inp.value = coverBadge;
+ refreshPreview();
+ };
+ });
+ document.getElementById('wf-full-badge-input').addEventListener('input', (e) => {
+ coverBadge = e.target.value.slice(0, 20);
+ const trimmed = coverBadge.trim();
+ isCustomBadgeMode = Boolean(trimmed && !FULL_BADGE_PRESETS.includes(trimmed));
+ refreshPreview();
+ });
+ document.getElementById('wf-full-badge-clear').onclick = () => {
+ coverBadge = '';
+ isCustomBadgeMode = false;
+ const inp = document.getElementById('wf-full-badge-input');
+ if (inp) inp.value = '';
+ refreshPreview();
+ };
 
  // 표지 글자 정렬 · 세로 위치 · 크기 · 초기화 컨트롤 바인딩
  document.querySelectorAll('[data-ct-align]').forEach(btn => {
@@ -7246,15 +7467,22 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  };
  document.getElementById('wf-text-reset').onclick = () => {
  coverText = { ...DEFAULT_COVER_TEXT };
- if (!isCustomMediaMode && selectedMedia === '문학전집') {
+ if (selectedStyle === 'lit') {
+ const defSeries = getDefaultLitSeriesForMedia(getEffectiveActiveMedia());
  selectedColor = '#F59E0B';
  savedLitColor = '#F59E0B';
- litMeta = { series: '세계문학전집', vol: '', subtitle: '', translator: '' };
- document.getElementById('wf-lit-series').value = '세계문학전집';
+ litSeriesAuto = true;
+ litMeta = { series: defSeries, vol: '', subtitle: '', translator: '' };
+ document.getElementById('wf-lit-series').value = defSeries;
  document.getElementById('wf-lit-vol').value = '';
  document.getElementById('wf-lit-translator').value = '';
  document.getElementById('wf-lit-subtitle').value = '';
  renderColorSwatches();
+ refreshPreview();
+ } else if (selectedStyle === 'full') {
+ coverBadge = '';
+ isCustomBadgeMode = false;
+ document.getElementById('wf-full-badge-input').value = '';
  refreshPreview();
  } else {
  renderTextStage();
@@ -7309,7 +7537,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  };
  if (textStageEl) {
  textStageEl.addEventListener('pointerdown', (e) => {
- if (ctDrag || (!isCustomMediaMode && selectedMedia === '문학전집')) return;
+ if (ctDrag || selectedStyle === 'lit' || Boolean(ImageStore.resolveDisplayUrl(coverImage))) return;
  const zoneEl = textStageEl.querySelector('[data-cover-text-zone]');
  const textEl = textStageEl.querySelector('[data-cover-text-el]');
  if (!zoneEl || !textEl) return;
@@ -7336,6 +7564,12 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  textStageEl.addEventListener('pointercancel', onCtEnd);
  }
 
+ document.getElementById('wf-custom-media-input').addEventListener('input', (e) => {
+ const val = e.target.value.trim();
+ if (val) syncLitSeriesWithMedia(val);
+ if (selectedStyle === 'lit' || !coverImage) renderTextStage();
+ });
+
  document.getElementById('wf-custom-media-add').onclick = () => {
  const val = document.getElementById('wf-custom-media-input').value.trim();
  if (!val) return;
@@ -7346,6 +7580,10 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  isCustomMediaMode = false;
  document.getElementById('wf-custom-media-wrap').classList.add('hidden');
  document.getElementById('wf-custom-media-input').value = '';
+ syncLitSeriesWithMedia(val);
+ if (!styleManuallyChosen) {
+ switchCoverStyle(getDefaultCoverStyleForMedia(val), false);
+ }
  renderMediaPills();
  refreshPreview();
  };
@@ -7506,7 +7744,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  },
  {
  modalSession,
- initialMode: (!isCustomMediaMode && selectedMedia === '문학전집') ? 'lit' : 'free',
+ initialMode: selectedStyle === 'lit' ? 'lit' : 'free',
  onCancel: () => {
  if (isModalSessionActive(modalSession) && curSeq === imageOpSeq) {
  coverImage = lastConfirmedCover;
@@ -7853,12 +8091,14 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  editing.finishedAt = finishedAt;
  editing.rating = selectedStatus === '완독/완료' ? selectedRating : (editing.rating || 0);
  editing.review = review;
+ editing.coverStyle = sanitizeCoverStyle(selectedStyle, finalMedia);
+ editing.coverBadge = selectedStyle === 'full' ? sanitizeCoverBadge(coverBadge) : '';
  editing.coverColor = selectedColor;
  editing.coverImage = coverImage;
  editing.coverImageSourceUrl = coverImageSourceUrl;
  editing.coverRatio = coverImage ? sanitizeCoverRatio(coverRatio) : null;
  editing.coverText = sanitizeCoverText(coverText);
- editing.litMeta = finalMedia === '문학전집' ? sanitizeLitMeta(litMeta) : null;
+ editing.litMeta = selectedStyle === 'lit' ? sanitizeLitMeta(litMeta) : null;
  editing.memo = memo;
  editing.updatedAt = Date.now();
  const savedOk = await persistWork(editing.id);
@@ -7887,12 +8127,14 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  rating: selectedStatus === '완독/완료' ? selectedRating : 0,
  review,
  logs: [],
+ coverStyle: sanitizeCoverStyle(selectedStyle, finalMedia),
+ coverBadge: selectedStyle === 'full' ? sanitizeCoverBadge(coverBadge) : '',
  coverColor: selectedColor,
  coverImage,
  coverImageSourceUrl,
  coverRatio: coverImage ? sanitizeCoverRatio(coverRatio) : null,
  coverText: sanitizeCoverText(coverText),
- litMeta: finalMedia === '문학전집' ? sanitizeLitMeta(litMeta) : null,
+ litMeta: selectedStyle === 'lit' ? sanitizeLitMeta(litMeta) : null,
  memo,
  factionNames: {},
  updatedAt: Date.now(),
@@ -8131,6 +8373,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  rating: 0,
  review: '',
  logs: clonedLogs,
+ coverStyle: getEffectiveCoverStyle(source),
+ coverBadge: sanitizeCoverBadge(source.coverBadge),
  coverColor: source.coverColor || 'navy',
  coverImage: source.coverImage || '',
  coverImageSourceUrl: source.coverImageSourceUrl || '',
@@ -9528,7 +9772,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  `).join('')}
  </div>
  <div class="flex items-center justify-center gap-2 text-[11px] text-white/60">
- <span id="crop-ratio-readout" class="font-semibold text-white/85">자유 비율</span>
+ <span id="crop-ratio-readout" class="font-semibold text-white/90">자유 비율</span>
  <span>·</span>
  <span>모서리나 테두리를 끌어 원하는 비율로 맞추세요</span>
  </div>
@@ -13915,11 +14159,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  17. 오프라인 실행 · 선택형 PWA 서비스 워커 · 오리진 안내 (LL-39, LL-44)
  ========================================================================= */
  const AppOfflineManager = {
- APP_VERSION: 'r25-20261221',
- RELEASE_ID: 'r25-20261221',
- MANIFEST_PATH: './manifest.r25-20261221.json',
+ APP_VERSION: 'r26-20261221',
+ RELEASE_ID: 'r26-20261221',
+ MANIFEST_PATH: './manifest.r26-20261221.json',
  SHELL_CACHE_PREFIX: 'lorelink-shell-',
- SHELL_CACHE_NAME: 'lorelink-shell-r25-20261221',
+ SHELL_CACHE_NAME: 'lorelink-shell-r26-20261221',
  online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
  swStatus: 'single-file', // 'single-file' | 'registering' | 'active' | 'update-ready' | 'not-ready' | 'unsupported'
  swRegistration: null,
