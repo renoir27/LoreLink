@@ -9,7 +9,7 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
  <meta name="apple-mobile-web-app-title" content="LoreLink" />
- <meta name="lorelink-release" content="r27-20261221" />
+ <meta name="lorelink-release" content="r28-20261222" />
  <title>LoreLink — 나만의 서재 & 인물관계도</title>
  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
  <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap" />
@@ -6607,7 +6607,10 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (!work) return;
  uiState.memoWorkId = workId;
  uiState.editingLogId = null;
- document.getElementById('memo-drawer-meta').textContent = `${work.media} · ${work.status}`;
+ const startedLabel = (work.status !== '완독/완료' && work.startedAt)
+ ? ` · 시작 ${work.startedAt.replace(/-/g, '.')}`
+ : '';
+ document.getElementById('memo-drawer-meta').textContent = `${work.media} · ${work.status}${startedLabel}`;
  document.getElementById('memo-drawer-title').textContent = work.title;
  document.getElementById('memo-drawer-textarea').value = work.memo || '';
  document.getElementById('log-new-input').value = '';
@@ -6726,6 +6729,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  let litSeriesAuto = !editing || (litMeta.series === getDefaultLitSeriesForMedia(selectedMedia));
  let coverBadge = editing ? sanitizeCoverBadge(editing.coverBadge) : '';
  let isCustomBadgeMode = Boolean(coverBadge && !FULL_BADGE_PRESETS.includes(coverBadge));
+ let litStyleUsed = selectedStyle === 'lit' || Boolean(editing && editing.litMeta);
+ let fullStyleUsed = selectedStyle === 'full' || Boolean(editing && editing.coverBadge);
  let savedNormalColor = (selectedStyle !== 'lit') ? (editing ? (editing.coverColor || 'navy') : 'navy') : 'navy';
  let savedLitColor = (selectedStyle === 'lit') ? getLitBarInfo(selectedColor).hex : '#F59E0B';
  let lastConfirmedCover = coverImage;
@@ -6786,35 +6791,36 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
  </div>
 
- <!-- 감상 상태 -->
+ <!-- 감상 상태 & 시작일 (시작일 상시 노출) -->
+ <div class="space-y-2.5">
  <div>
  <label class="block text-[11.5px] font-bold mb-1.5" style="color: var(--text-secondary);">감상 상태</label>
  <div id="wf-status-group" class="grid grid-cols-3 gap-1.5"></div>
  </div>
+ <div class="flex items-center justify-between gap-3 px-3 py-2 rounded-xl border"
+ style="background: var(--bg-subtle); border-color: var(--border-hairline);">
+ <label for="wf-started-at" class="text-[11.5px] font-bold shrink-0" style="color: var(--text-secondary);">시작일</label>
+ <input id="wf-started-at" type="date" value="${escapeHtml(editing ? (editing.startedAt || '') : getTodayISO())}"
+ class="flex-1 min-w-0 h-9 px-2.5 rounded-xl text-[12px] border focus:outline-none"
+ style="max-width: 196px; background: var(--bg-elevated); border-color: var(--border-hairline); color: var(--text-primary);" />
+ </div>
+ </div>
 
- <!-- 완독 마감 기록 (완독/완료 선택 시 표시) -->
+ <!-- 완독 마감 기록 (완독/완료 선택 시 표시: 완독일 · 별점 · 한 줄 총평) -->
  <div id="wf-finish-wrap" class="${selectedStatus === '완독/완료' ? '' : 'hidden'} p-3.5 rounded-2xl border space-y-3"
  style="background: var(--bg-subtle); border-color: var(--border-strong);">
  <div class="flex items-center justify-between">
  <span class="text-[12px] font-bold">완독 마감 기록</span>
  <div id="wf-rating-stars" class="flex items-center gap-1"></div>
  </div>
- <div class="grid grid-cols-2 gap-2">
  <div>
- <label class="block text-[10.5px] font-semibold mb-1" style="color: var(--text-muted);">시작일</label>
- <input id="wf-started-at" type="date" value="${escapeHtml(editing ? (editing.startedAt || '') : getTodayISO())}"
- class="w-full h-9 px-2.5 rounded-xl text-[12px] border focus:outline-none"
- style="background: var(--bg-elevated); border-color: var(--border-hairline); color: var(--text-primary);" />
- </div>
- <div>
- <label class="block text-[10.5px] font-semibold mb-1" style="color: var(--text-muted);">완독일</label>
+ <label for="wf-finished-at" class="block text-[10.5px] font-semibold mb-1" style="color: var(--text-muted);">완독일</label>
  <input id="wf-finished-at" type="date" value="${escapeHtml(editing ? (editing.finishedAt || '') : '')}"
  class="w-full h-9 px-2.5 rounded-xl text-[12px] border focus:outline-none"
  style="background: var(--bg-elevated); border-color: var(--border-hairline); color: var(--text-primary);" />
  </div>
- </div>
  <div>
- <label class="block text-[10.5px] font-semibold mb-1" style="color: var(--text-muted);">한 줄 총평</label>
+ <label for="wf-review" class="block text-[10.5px] font-semibold mb-1" style="color: var(--text-muted);">한 줄 총평</label>
  <input id="wf-review" type="text" value="${escapeHtml(editing ? (editing.review || '') : '')}"
  placeholder="작품을 다 보고 남기는 한 줄 감상..."
  class="w-full h-9 px-3 rounded-xl text-[12.5px] border focus:outline-none"
@@ -6822,18 +6828,17 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
  </div>
 
- <!-- 표지 스타일 (매체와 독립 선택: 전집 / 풀 이미지 / 노트) -->
- <div>
- <label class="block text-[11.5px] font-bold mb-1.5" style="color: var(--text-secondary);">표지 스타일</label>
- <div id="wf-style-group" class="grid grid-cols-3 gap-1.5"></div>
- </div>
-
- <!-- 표지 이미지 (앨범 업로드 · URL) / 스타일별 스튜디오 -->
+ <!-- 표지 이미지 / 커스텀 (표지 스타일 선택을 이 섹션 안으로 이동하여 상태 버튼과 오탭 방지) -->
  <div>
  <div class="flex items-center justify-between mb-1.5">
  <label class="text-[11.5px] font-bold" style="color: var(--text-secondary);">표지 이미지 / 커스텀</label>
  <button type="button" id="wf-clear-img" class="${coverImage ? '' : 'hidden'} text-[11px] font-semibold underline"
  style="color: var(--text-muted);">이미지 제거</button>
+ </div>
+
+ <div class="mb-2">
+ <div class="text-[10.5px] font-semibold mb-1" style="color: var(--text-muted);">표지 스타일</div>
+ <div id="wf-style-group" class="grid grid-cols-3 gap-1.5"></div>
  </div>
 
  <div class="flex items-center gap-3 p-3 rounded-2xl border"
@@ -7064,6 +7069,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  selectedColor = savedNormalColor || 'navy';
  }
  selectedStyle = nextStyle;
+ if (nextStyle === 'lit') litStyleUsed = true;
+ if (nextStyle === 'full') fullStyleUsed = true;
  renderStylePills();
  renderColorSwatches();
  refreshPreview();
@@ -8161,13 +8168,13 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  editing.rating = selectedStatus === '완독/완료' ? selectedRating : (editing.rating || 0);
  editing.review = review;
  editing.coverStyle = sanitizeCoverStyle(selectedStyle, finalMedia);
- editing.coverBadge = selectedStyle === 'full' ? sanitizeCoverBadge(coverBadge) : '';
+ editing.coverBadge = fullStyleUsed ? sanitizeCoverBadge(coverBadge) : '';
  editing.coverColor = selectedColor;
  editing.coverImage = coverImage;
  editing.coverImageSourceUrl = coverImageSourceUrl;
  editing.coverRatio = coverImage ? sanitizeCoverRatio(coverRatio) : null;
  editing.coverText = sanitizeCoverText(coverText);
- editing.litMeta = selectedStyle === 'lit' ? sanitizeLitMeta(litMeta) : null;
+ editing.litMeta = litStyleUsed ? sanitizeLitMeta(litMeta) : null;
  editing.memo = memo;
  editing.updatedAt = Date.now();
  const savedOk = await persistWork(editing.id);
@@ -8197,13 +8204,13 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  review,
  logs: [],
  coverStyle: sanitizeCoverStyle(selectedStyle, finalMedia),
- coverBadge: selectedStyle === 'full' ? sanitizeCoverBadge(coverBadge) : '',
+ coverBadge: fullStyleUsed ? sanitizeCoverBadge(coverBadge) : '',
  coverColor: selectedColor,
  coverImage,
  coverImageSourceUrl,
  coverRatio: coverImage ? sanitizeCoverRatio(coverRatio) : null,
  coverText: sanitizeCoverText(coverText),
- litMeta: selectedStyle === 'lit' ? sanitizeLitMeta(litMeta) : null,
+ litMeta: litStyleUsed ? sanitizeLitMeta(litMeta) : null,
  memo,
  factionNames: {},
  updatedAt: Date.now(),
@@ -14228,11 +14235,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  17. 오프라인 실행 · 선택형 PWA 서비스 워커 · 오리진 안내 (LL-39, LL-44)
  ========================================================================= */
  const AppOfflineManager = {
- APP_VERSION: 'r27-20261221',
- RELEASE_ID: 'r27-20261221',
- MANIFEST_PATH: './manifest.r27-20261221.json',
+ APP_VERSION: 'r28-20261222',
+ RELEASE_ID: 'r28-20261222',
+ MANIFEST_PATH: './manifest.r28-20261222.json',
  SHELL_CACHE_PREFIX: 'lorelink-shell-',
- SHELL_CACHE_NAME: 'lorelink-shell-r27-20261221',
+ SHELL_CACHE_NAME: 'lorelink-shell-r28-20261222',
  online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
  swStatus: 'single-file', // 'single-file' | 'registering' | 'active' | 'update-ready' | 'not-ready' | 'unsupported'
  swRegistration: null,
