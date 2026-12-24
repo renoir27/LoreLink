@@ -9,8 +9,14 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
  <meta name="apple-mobile-web-app-title" content="LoreLink" />
- <meta name="lorelink-release" content="r30-20261224" />
+ <meta name="lorelink-release" content="r31-20261224" />
  <title>LoreLink — 나만의 서재 & 인물관계도</title>
+ <meta name="description" content="책·게임·만화·기타 작품의 인물관계도와 감상 기록을 정리하는 나만의 서재 웹앱" />
+ <meta property="og:type" content="website" />
+ <meta property="og:title" content="LoreLink — 나만의 서재 & 인물관계도" />
+ <meta property="og:description" content="책·게임·만화·기타 작품의 인물관계도와 감상 기록을 정리하는 나만의 서재 웹앱" />
+ <meta property="og:url" content="https://renoir27.github.io/LoreLink/" />
+ <meta property="og:site_name" content="LoreLink" />
  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
  <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap" />
  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -819,6 +825,42 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  -webkit-line-clamp: 4;
  }
 
+ /* 시리즈 묶음 선반 스택 효과 (표지 비가림 · 뒤쪽 겹침 표현) */
+ .shelf-stack-wrap {
+ position: relative;
+ padding-right: 5px;
+ padding-top: 4px;
+ }
+ .shelf-stack-wrap::before,
+ .shelf-stack-wrap::after {
+ content: "";
+ position: absolute;
+ border-radius: 3px 7px 7px 3px;
+ border: 1px solid var(--border-strong);
+ background: var(--bg-elevated);
+ pointer-events: none;
+ }
+ .shelf-stack-wrap::before {
+ top: 0;
+ right: 0;
+ left: 8px;
+ bottom: 6px;
+ opacity: 0.55;
+ z-index: 0;
+ }
+ .shelf-stack-wrap::after {
+ top: 2px;
+ right: 2px;
+ left: 4px;
+ bottom: 3px;
+ opacity: 0.85;
+ z-index: 1;
+ }
+ .shelf-stack-wrap > button {
+ position: relative;
+ z-index: 2;
+ }
+
  /* 서재 선반 턱 */
  .shelf-ledge {
  height: 10px;
@@ -1139,6 +1181,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  Google 계정으로 로그인하면 서재와 인물관계도가 <strong>Firebase 클라우드</strong>에 자동 저장되어 브라우저 캐시를 비우거나 기기를 바꿔도 그대로 이어집니다.
  </p>
 
+ <div id="auth-inapp-warning" class="hidden p-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 text-left text-[11.5px] leading-relaxed text-amber-600 dark:text-amber-400 font-medium">
+ <div class="font-bold mb-0.5">인앱 브라우저에서는 Google 로그인이 차단될 수 있어요</div>
+ <div>우측 상단 메뉴(⋯)에서 <strong>외부 브라우저(Safari / Chrome)로 열기</strong>를 눌러 접속해 주세요.</div>
+ </div>
+
  <div id="auth-error-box" class="hidden p-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-left text-[11.5px] leading-relaxed text-rose-500 font-medium"></div>
 
  <button type="button" id="auth-google-btn" class="auth-google-btn">
@@ -1157,8 +1204,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  팝업이 차단된 경우 페이지 이동으로 로그인
  </button>
 
- <div class="pt-3 border-t text-[11px] font-medium" style="border-color: var(--border-hairline); color: var(--text-muted);">
- Firebase Cloud 전용 저장 · 기기 간 실시간 동기화
+ <div class="pt-3 border-t text-[10.5px] leading-relaxed font-medium break-keep" style="border-color: var(--border-hairline); color: var(--text-muted);">
+ Firebase Cloud 전용 저장 · 소규모 개인/테스트 웹앱입니다.<br/>
+ 민감한 개인정보는 적지 마시고, 중요한 기록은 JSON 백업을 권장합니다.
  </div>
  </div>
  </div>
@@ -1694,6 +1742,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  {
  id: 'sample_tk_peach',
  title: '삼국지연의 — 도원결의 편',
+ seriesGroup: '삼국지연의',
  author: '나관중',
  factionNames: { '#10B981': '유비 삼형제', '#E11D48': '동탁 군벌', '#7C3AED': '연환계' },
  media: '책',
@@ -1734,6 +1783,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  {
  id: 'sample_tk_redcliff',
  title: '삼국지연의 — 적벽대전 편',
+ seriesGroup: '삼국지연의',
  author: '나관중',
  factionNames: { '#10B981': '촉한', '#3B82F6': '위나라', '#E11D48': '오나라' },
  media: '책',
@@ -1970,6 +2020,20 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  function sanitizeCoverBadge(raw) {
  if (typeof raw !== 'string') return '';
  return raw.trim().slice(0, 20);
+ }
+
+ function sanitizeSeriesGroup(raw) {
+ if (typeof raw !== 'string') return '';
+ return raw.trim().slice(0, 40);
+ }
+
+ function getExistingSeriesGroups() {
+ const set = new Set();
+ (appData.works || []).forEach(w => {
+ const sg = sanitizeSeriesGroup(w.seriesGroup);
+ if (sg) set.add(sg);
+ });
+ return Array.from(set);
  }
 
  function getDefaultLitSeriesForMedia(media) {
@@ -2300,6 +2364,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  ...w,
  id: safeWorkId,
  title: w.title.trim(),
+ seriesGroup: sanitizeSeriesGroup(w.seriesGroup),
  author: typeof w.author === 'string' ? w.author.trim().slice(0, 80) : '',
  media: typeof w.media === 'string' && w.media.trim() ? w.media.trim() : '책',
  status: safeStatus,
@@ -2507,6 +2572,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  parsed.trashedWorks = Array.isArray(parsed.trashedWorks) ? parsed.trashedWorks.filter(isPlainObject) : [];
  const normalizeWorkItem = (w) => {
  if (!isPlainObject(w.factionNames)) w.factionNames = {};
+ w.seriesGroup = sanitizeSeriesGroup(w.seriesGroup);
  if (typeof w.author !== 'string') w.author = '';
  if (typeof w.progress !== 'string') w.progress = '';
  if (typeof w.startedAt !== 'string') w.startedAt = '';
@@ -5831,6 +5897,91 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  };
 
+ function buildShelfDisplayEntries(works) {
+ const entries = [];
+ const groupMap = new Map();
+ (works || []).forEach(w => {
+ const sg = sanitizeSeriesGroup(w.seriesGroup);
+ if (!sg) {
+ entries.push({ isGroup: false, work: w, id: w.id });
+ return;
+ }
+ if (!groupMap.has(sg)) {
+ const grp = { isGroup: true, seriesName: sg, works: [], id: `__grp__${sg}` };
+ groupMap.set(sg, grp);
+ entries.push(grp);
+ }
+ groupMap.get(sg).works.push(w);
+ });
+ // 1권뿐인 그룹은 단독 작품으로 자동 해제 (2권 이상일 때만 스택 + '총 N권 ▸' 표시)
+ return entries.map(e => {
+ if (e.isGroup && e.works.length < 2) {
+ return { isGroup: false, work: e.works[0], id: e.works[0].id };
+ }
+ return e;
+ });
+ }
+
+ function openSeriesGroupModal(seriesName, mediaFilter = '전체') {
+ const list = appData.works.filter(w =>
+ sanitizeSeriesGroup(w.seriesGroup) === seriesName &&
+ (mediaFilter === '전체' || w.media === mediaFilter)
+ );
+ if (!list.length) return;
+ if (list.length === 1) {
+ openCanvasScreen(list[0].id);
+ return;
+ }
+
+ openModal(`
+ <div class="flex items-center justify-between gap-3 mb-4">
+ <div class="min-w-0">
+ <h3 class="text-[17px] font-bold tracking-tight truncate">${escapeHtml(seriesName)}</h3>
+ <div class="text-[11.5px] font-medium mt-0.5" style="color: var(--text-muted);">총 ${list.length}권 묶음 · 탭하여 관계도 열기</div>
+ </div>
+ <button type="button" id="sg-close" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+ style="background: var(--bg-muted); color: var(--text-secondary);">${ICONS.x(15)}</button>
+ </div>
+
+ <div class="space-y-2 max-h-[54vh] overflow-y-auto pr-0.5">
+ ${list.map(w => `
+ <div class="rounded-2xl border p-2.5 flex items-center gap-3" style="background: var(--bg-subtle); border-color: var(--border-hairline);">
+ <button type="button" data-sg-open="${w.id}" class="flex-1 min-w-0 flex items-center gap-3 text-left focus:outline-none">
+ <div class="shrink-0">${renderCoverArtHTML(w, 'thumb')}</div>
+ <div class="min-w-0 flex-1">
+ <div class="flex items-center gap-1.5 text-[10.5px] font-semibold" style="color: var(--text-muted);">
+ ${w.status === '감상 중' ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>' : ''}
+ <span>${escapeHtml(w.status)}</span>
+ <span>·</span>
+ <span>인물 ${w.nodes.length} · 관계 ${w.edges.length}</span>
+ </div>
+ <div class="text-[14px] font-bold truncate mt-0.5" style="color: var(--text-primary);">${escapeHtml(w.title)}</div>
+ </div>
+ </button>
+ <button type="button" data-sg-edit="${w.id}"
+ class="w-8 h-8 rounded-full border shrink-0 flex items-center justify-center transition active:scale-90"
+ style="background: var(--bg-elevated); border-color: var(--border-strong); color: var(--text-secondary);"
+ aria-label="${escapeHtml(w.title)} 수정" title="수정">
+ ${ICONS.edit(13)}
+ </button>
+ </div>
+ `).join('')}
+ </div>
+ `);
+
+ document.getElementById('sg-close').onclick = closeModal;
+ document.querySelectorAll('[data-sg-open]').forEach(btn => {
+ btn.onclick = () => {
+ const wid = btn.dataset.sgOpen;
+ closeModal({ restoreFocus: false });
+ openCanvasScreen(wid);
+ };
+ });
+ document.querySelectorAll('[data-sg-edit]').forEach(btn => {
+ btn.onclick = () => openWorkFormModal(btn.dataset.sgEdit);
+ });
+ }
+
  function renderShelfTab() {
  const mediaTypes = ['전체', ...getAllMediaTypes()];
  const filterEl = document.getElementById('shelf-media-filters');
@@ -5968,9 +6119,12 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
  `;
  } else {
- // 갤러리 선반 뷰
+ // 갤러리 선반 뷰 (일반 모드: 2권 이상 시리즈 묶음 스택 · 순서 변경 모드: 개별 권 펼침)
  const cols = getShelfColumns();
- const items = isReorderMode ? [...filtered] : [...filtered, { id: '__slot__', isSlot: true }];
+ const shelfEntries = isReorderMode
+ ? filtered.map(w => ({ isGroup: false, work: w, id: w.id }))
+ : buildShelfDisplayEntries(filtered);
+ const items = isReorderMode ? [...shelfEntries] : [...shelfEntries, { id: '__slot__', isSlot: true }];
  const rows = [];
  for (let i = 0; i < items.length; i += cols) {
  rows.push(items.slice(i, i + cols));
@@ -5985,8 +6139,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  contentEl.innerHTML = `<div class="space-y-8">${rows.map(row => `
  <div>
  <div class="grid ${gridColsClass} gap-4 sm:gap-6 items-end px-1.5">
- ${row.map(item => {
- if (item.isSlot) {
+ ${row.map(entry => {
+ if (entry.isSlot) {
  return `
  <button type="button" data-add-slot="true"
  class="w-full aspect-[0.70/1] rounded-lg border border-dashed flex flex-col items-center justify-center gap-1.5 p-2 transition active:scale-95"
@@ -5998,6 +6152,20 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </button>
  `;
  }
+ if (entry.isGroup) {
+ const rep = entry.works[0];
+ const cnt = entry.works.length;
+ return `
+ <div class="relative shelf-stack-wrap">
+ <button type="button" data-open-series="${escapeHtml(entry.seriesName)}"
+ aria-label="${escapeHtml(entry.seriesName)} 시리즈 총 ${cnt}권 열기"
+ class="w-full block text-left focus:outline-none">
+ ${renderCoverArtHTML(rep, 'shelf')}
+ </button>
+ </div>
+ `;
+ }
+ const item = entry.work;
  const isDragged = ShelfReorderManager.isDragging(item.id);
  return `
  <div class="relative shelf-item-touch-guard ${isDragged ? 'shelf-drag-placeholder' : ''}" data-shelf-item="${item.id}">
@@ -6021,10 +6189,27 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  <div class="shelf-ledge w-full mt-[2px]"></div>
 
  <div class="grid ${gridColsClass} gap-4 sm:gap-6 px-1.5 mt-2.5">
- ${row.map(item => {
- if (item.isSlot) {
+ ${row.map(entry => {
+ if (entry.isSlot) {
  return `<div class="text-center text-[11px] font-medium" style="color: var(--text-muted);">서재에 추가</div>`;
  }
+ if (entry.isGroup) {
+ const hasActive = entry.works.some(w => w.status === '감상 중');
+ return `
+ <div class="flex items-start gap-0.5 min-w-0">
+ <button type="button" data-open-series="${escapeHtml(entry.seriesName)}" class="flex-1 text-left min-w-0 focus:outline-none">
+ <div class="flex items-center gap-1">
+ ${hasActive ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>' : ''}
+ <span class="text-[12.5px] font-bold truncate">${escapeHtml(entry.seriesName)}</span>
+ </div>
+ <div class="text-[10.5px] font-semibold mt-0.5 truncate" style="color: var(--text-secondary);">
+ 총 ${entry.works.length}권 ▸
+ </div>
+ </button>
+ </div>
+ `;
+ }
+ const item = entry.work;
  const isDragged = ShelfReorderManager.isDragging(item.id);
  const itemIdx = indexById.get(item.id) ?? 0;
  const isFirst = itemIdx === 0;
@@ -6144,6 +6329,12 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  contentEl.querySelectorAll('[data-edit-work]').forEach(el => {
  el.onclick = (e) => { e.stopPropagation(); openWorkFormModal(el.dataset.editWork); };
  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); });
+ });
+ contentEl.querySelectorAll('[data-open-series]').forEach(el => {
+ el.onclick = () => {
+ if (isReorderMode || ShelfReorderManager.shouldSuppressClick()) return;
+ openSeriesGroupModal(el.dataset.openSeries, uiState.filterMedia);
+ };
  });
  const addSlot = contentEl.querySelector('[data-add-slot]');
  if (addSlot) addSlot.onclick = () => openWorkFormModal(null);
@@ -6979,6 +7170,22 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
  </div>
 
+ <!-- 시리즈 묶음 (2권 이상 동일 이름 입력 시 선반에서 1칸으로 자동 묶음) -->
+ <div>
+ <label for="wf-series-group" class="block text-[11.5px] font-bold mb-1.5" style="color: var(--text-secondary);">시리즈 묶음 <span class="font-medium opacity-65">(선택 · 2권 이상 시 자동 묶음)</span></label>
+ <input id="wf-series-group" type="text" maxlength="40" value="${escapeHtml(editing ? sanitizeSeriesGroup(editing.seriesGroup) : '')}"
+ placeholder="예: 삼국지연의, 은하영웅전설 (비워두면 단독 진열)"
+ class="w-full min-w-0 h-10 px-3.5 rounded-xl text-[13px] font-medium border focus:outline-none"
+ style="background: var(--bg-subtle); border-color: var(--border-hairline); color: var(--text-primary);" />
+ ${(() => {
+ const existing = getExistingSeriesGroups();
+ if (!existing.length) return '';
+ return `<div class="flex flex-wrap gap-1 mt-1.5">${existing.slice(0, 8).map(sg =>
+ `<button type="button" data-wf-sg="${escapeHtml(sg)}" class="h-6 px-2 rounded-md border text-[10.5px] font-semibold transition active:scale-95" style="background: var(--bg-elevated); border-color: var(--border-hairline); color: var(--text-secondary);">${escapeHtml(sg)}</button>`
+ ).join('')}</div>`;
+ })()}
+ </div>
+
  <!-- 저자 / 제작사 (전집 표지 하단 연동) -->
  <div>
  <label for="wf-author" class="block text-[11.5px] font-bold mb-1.5" style="color: var(--text-secondary);">저자 / 제작사 <span class="font-medium opacity-65">(선택)</span></label>
@@ -7447,6 +7654,16 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  refreshAdvSummary();
  });
  document.getElementById('wf-memo').addEventListener('input', refreshAdvSummary);
+ const wfSgInp = document.getElementById('wf-series-group');
+ if (wfSgInp) wfSgInp.addEventListener('input', refreshAdvSummary);
+ document.querySelectorAll('[data-wf-sg]').forEach(btn => {
+ btn.onclick = () => {
+ if (!wfSgInp) return;
+ const val = btn.dataset.wfSg || '';
+ wfSgInp.value = (wfSgInp.value.trim() === val) ? '' : val;
+ refreshAdvSummary();
+ };
+ });
  document.querySelectorAll('[data-lit-series]').forEach(btn => {
  btn.onclick = () => {
  const val = btn.dataset.litSeries;
@@ -8118,6 +8335,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  return;
  }
 
+ const seriesGroup = sanitizeSeriesGroup(document.getElementById('wf-series-group')?.value || '');
  const author = document.getElementById('wf-author').value.trim().slice(0, 80);
  const memo = document.getElementById('wf-memo').value.trim();
  const startedAt = (document.getElementById('wf-started-at').value || '').trim();
@@ -8157,6 +8375,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (editing) {
  const prevSnapshot = JSON.parse(JSON.stringify(editing));
  editing.title = title;
+ editing.seriesGroup = seriesGroup;
  editing.author = author;
  editing.media = finalMedia;
  editing.status = selectedStatus;
@@ -8191,6 +8410,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const newWork = {
  id: draftNewWorkId,
  title,
+ seriesGroup,
  author,
  media: finalMedia,
  status: selectedStatus,
@@ -8437,6 +8657,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const clonedWork = {
  id: draftClonedWorkId,
  title: newTitle,
+ seriesGroup: sanitizeSeriesGroup(source.seriesGroup) || sanitizeSeriesGroup(source.title.replace(/\s*\d+\s*(권|부|편|화|장|기)$/, '').replace(/\s*—.*$/, '')),
  author: source.author || '',
  media: source.media,
  status: '감상 중',
@@ -14276,11 +14497,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  17. 오프라인 실행 · 선택형 PWA 서비스 워커 · 오리진 안내 (LL-39, LL-44)
  ========================================================================= */
  const AppOfflineManager = {
- APP_VERSION: 'r30-20261224',
- RELEASE_ID: 'r30-20261224',
- MANIFEST_PATH: './manifest.r30-20261224.json',
+ APP_VERSION: 'r31-20261224',
+ RELEASE_ID: 'r31-20261224',
+ MANIFEST_PATH: './manifest.r31-20261224.json',
  SHELL_CACHE_PREFIX: 'lorelink-shell-',
- SHELL_CACHE_NAME: 'lorelink-shell-r30-20261224',
+ SHELL_CACHE_NAME: 'lorelink-shell-r31-20261224',
  online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
  swStatus: 'single-file', // 'single-file' | 'registering' | 'active' | 'update-ready' | 'not-ready' | 'unsupported'
  swRegistration: null,
@@ -14839,6 +15060,13 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  staticReady = true;
  AppOfflineManager.init();
  applyTheme(false);
+ // 인스타/카카오 등 인앱 브라우저 감지 시 외부 브라우저 안내 노출
+ try {
+ const ua = String(navigator.userAgent || '');
+ const isInApp = /Instagram|KAKAOTALK|NAVER\(|Line\/|FBAN|FBAV|DaumApps/i.test(ua);
+ const inAppEl = document.getElementById('auth-inapp-warning');
+ if (inAppEl && isInApp) inAppEl.classList.remove('hidden');
+ } catch (_) {}
  showAuthGate('loading', 'Firebase 클라우드에 연결하는 중...');
 
  document.getElementById('auth-google-btn').onclick = () => triggerGoogleSignIn(false);

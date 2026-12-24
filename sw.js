@@ -1,18 +1,18 @@
-/* LoreLink Release-Isolated App-Shell Service Worker (r30-20261224)
- * - 릴리스별 전용 캐시(lorelink-shell-r30-20261224)만 사용하며 Firebase/Google 외부 통신은 캐시 간섭 없이 통과합니다.
+/* LoreLink Release-Isolated App-Shell Service Worker (r31-20261224)
+ * - 릴리스별 전용 캐시(lorelink-shell-r31-20261224)만 사용하며 Firebase/Google 외부 통신은 캐시 간섭 없이 통과합니다.
  * - 앱 셸(./index.html)과 명시된 선택 자산은 배포 시 확정된 릴리스 ID와 SHA-256 해시로 검증합니다.
  * - 정규 키(./index.html)가 비었거나 무효인 경우에만 현재 릴리스 ID와 SHA-256이 모두 일치하는 온라인 응답으로 안전 복구합니다(LL-2).
  * - 활성 워커는 CHECK_SHELL_STATUS 메시지에 실제 해시 검증 결과를 반환하여 설정 화면의 오프라인 준비 상태와 일치시킵니다.
  */
-const RELEASE_NUM = 30;
-const RELEASE_ID = 'r30-20261224';
+const RELEASE_NUM = 31;
+const RELEASE_ID = 'r31-20261224';
 const CACHE_PREFIX = 'lorelink-shell-';
-const CACHE_NAME = 'lorelink-shell-r30-20261224';
+const CACHE_NAME = 'lorelink-shell-r31-20261224';
 const SHELL_CACHE_KEY = './index.html';
-const EXPECTED_SHELL_SHA256 = '70bac7411a2faea5ea2f6997c6f7de048ac367cf35e1be1c855e0432abafd354';
+const EXPECTED_SHELL_SHA256 = '11f9bec158d3bfb3ce62e790220764f60d7222f1d6a2939f6b694a0c7b9e0bfb';
 
 const OPTIONAL_ASSETS = Object.freeze({
-  './manifest.r30-20261224.json': Object.freeze({
+  './manifest.r31-20261224.json': Object.freeze({
     sha256: 'b5a6039e1d09187f964aca091c9aef89996060d4c3c7e0258caf9c82d62876da',
     contentTypes: Object.freeze(['application/manifest+json', 'application/json'])
   })
