@@ -9,7 +9,7 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
  <meta name="apple-mobile-web-app-title" content="LoreLink" />
- <meta name="lorelink-release" content="r29-20261222" />
+ <meta name="lorelink-release" content="r30-20261224" />
  <title>LoreLink — 나만의 서재 & 인물관계도</title>
  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
  <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap" />
@@ -732,7 +732,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
 
  /* =========================================================================
- 3. 매체별 실물 커버 표현 (책/만화 양장본 · 드라마/게임 케이스 · 기타 노트)
+ 3. 표지 스타일별 실물 커버 표현 (전집 페이퍼백 · 풀 이미지 케이스 · 기타 노트)
  ========================================================================= */
  .cover-wrap {
  position: relative;
@@ -741,48 +741,6 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  .cover-wrap:active {
  transform: scale(0.97);
- }
-
- /* 책 · 만화: 좌측 책등 음영 + 기록 밀도에 비례하는 우측 종이 두께 */
- .media-book {
- border-radius: 3px 8px 8px 3px;
- box-shadow:
- var(--book-depth, 3px) 0 0 0 rgba(245, 241, 234, 0.92),
- calc(var(--book-depth, 3px) + 1px) 1px 0 0 rgba(0, 0, 0, 0.16),
- 0 14px 26px -10px rgba(0, 0, 0, 0.42),
- 0 3px 8px -2px rgba(0, 0, 0, 0.22);
- }
- .media-book::before {
- content: "";
- position: absolute;
- inset: 0 auto 0 0;
- width: 7.2%;
- background: linear-gradient(90deg,
- rgba(255, 255, 255, 0.22) 0%,
- rgba(0, 0, 0, 0.26) 36%,
- rgba(255, 255, 255, 0.12) 68%,
- rgba(0, 0, 0, 0) 100%);
- z-index: 4;
- pointer-events: none;
- border-radius: 3px 0 0 3px;
- }
-
- /* 드라마: 시네마 디스크 케이스 프레임 + 은은한 광택 */
- .media-drama {
- border-radius: 6px;
- box-shadow:
- inset 0 0 0 1px rgba(255, 255, 255, 0.2),
- 0 14px 26px -10px rgba(0, 0, 0, 0.44),
- 0 3px 8px -2px rgba(0, 0, 0, 0.22);
- }
- .media-drama::after {
- content: "";
- position: absolute;
- inset: 0;
- background: linear-gradient(120deg, rgba(255, 255, 255, 0.16) 0%, transparent 34%, transparent 74%, rgba(255, 255, 255, 0.06) 100%);
- z-index: 4;
- pointer-events: none;
- border-radius: 6px;
  }
 
  /* 게임: 에디션 패키지 케이스 질감 */
@@ -1467,14 +1425,16 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </button>
  </div>
 
- <!-- 우측: 테두리 없는 2줄 자막형 최근 기록 로그 (위아래 드래그로 누적 로그 탐색 · 탭 시 전체 창) -->
+ <!-- 우측: 아래=최신 5줄 점진 흐림 자막 로그 (아래로 끌어 과거 보기 · 최신 ↓ 원탭 복귀 · 탭 시 전체 창) -->
  <div id="canvas-log-overlay" role="button" tabindex="0"
- class="hidden pointer-events-auto flex-1 min-w-0 sm:max-w-[440px] flex flex-col items-end justify-end gap-0.5 pb-1.5 pr-1 text-right select-none cursor-pointer transition active:opacity-65 focus:outline-none"
+ class="hidden pointer-events-auto flex-1 min-w-0 sm:max-w-[440px] flex flex-col items-end justify-end gap-0.5 pb-1.5 pr-1 text-right select-none cursor-pointer focus:outline-none"
  style="touch-action: none;"
- aria-label="최근 기록 로그 (위아래 드래그로 탐색, 탭하여 전체 열기)" title="위아래 드래그로 이전 로그 탐색 · 탭하여 열기">
- <span id="canvas-log-counter" class="hidden canvas-log-text text-[9.5px] font-bold tracking-wider opacity-45 leading-none mb-0.5" style="color: var(--text-muted);"></span>
- <span id="canvas-log-latest" class="canvas-log-text w-full truncate text-[12.5px] font-semibold leading-snug opacity-90" style="color: var(--text-primary);"></span>
- <span id="canvas-log-prev" class="hidden canvas-log-text w-full truncate text-[11px] font-medium leading-snug opacity-35" style="color: var(--text-secondary);"></span>
+ aria-label="최근 기록 로그 (아래로 끌어 과거 탐색, 위로 올려 최신 복귀, 탭하여 전체 열기)" title="아래로 끌어 과거 로그 보기 · 탭하여 전체 열기">
+ <div id="canvas-log-lines" class="w-full flex flex-col items-end gap-0.5"></div>
+ <button type="button" id="canvas-log-jump-latest"
+ class="hidden mt-0.5 h-5 px-2 rounded-full border text-[10px] font-bold leading-none inline-flex items-center gap-0.5 backdrop-blur-md transition active:scale-95"
+ style="background: color-mix(in srgb, var(--bg-elevated) 90%, transparent); border-color: var(--border-strong); color: var(--text-primary);"
+ aria-label="최신 로그로 이동">최신 ↓</button>
  </div>
  </div>
  </div>
@@ -2609,32 +2569,16 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const storageState = {
  backend: 'firestore',
  status: 'ready', // 'ready' | 'dirty' | 'saving' | 'error' | 'conflict' | 'offline'
- corruptedLock: false,
- corruptedPartialRecovery: null,
- idbFallbackLock: false,
- idbFallbackReason: '',
- idbFallbackHadHistory: false,
  dirty: false,
  revision: 0,
  lastSavedAt: null,
  lastSavedLabel: '동기화됨',
  lastError: null,
  tabId: 'tab_' + Math.random().toString(36).slice(2, 9) + '_' + Date.now().toString(36),
- corruptedRaw: null,
- corruptedReason: '',
- conflictRemoteRaw: null,
- conflictRemoteData: null,
- migrationInfo: null,
  blobCount: 0,
  isFreshInstall: false
  };
 
- function setCorruptedLock() {}
- function clearCorruptedLock() { storageState.corruptedLock = false; }
- function isCorruptedLocked() { return false; }
- function setIdbFallbackLock() {}
- function clearIdbFallbackLock() { storageState.idbFallbackLock = false; }
- function isIdbFallbackLocked() { return false; }
  function isStorageWriteLocked() { return !authState.user; }
 
  function getTrashRemainingDays(deletedAt) {
@@ -4003,15 +3947,6 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  },
 
  async undoById(entryId) {
- if (isIdbFallbackLocked()) {
- showToast('IndexedDB 일시 장애 보호 중에는 복원할 수 없습니다', null, { isError: true });
- openIdbUnavailableModal();
- return false;
- }
- if (isCorruptedLocked()) {
- showToast('저장 데이터 손상 보호 중에는 복원할 수 없습니다', null, { isError: true });
- return false;
- }
  if (storageState.status === 'conflict') {
  showToast('다른 탭 충돌을 먼저 해결한 뒤 복원해 주세요', null, { isError: true });
  openTabConflictModal();
@@ -6771,6 +6706,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  let originalAlbumFile = null;
  let selectedRating = editing ? (editing.rating || 0) : 0;
  let isCustomMediaMode = false;
+ let showWorkAdvOptions = false;
  const draftCustomMediaTypes = [...appData.customMediaTypes];
 
  let imageOpController = null;
@@ -6791,22 +6727,13 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
 
  <div class="space-y-4">
- <!-- 작품 제목 & 저자/제작사 -->
- <div class="space-y-2.5">
+ <!-- 핵심 입력 상단 노출: 제목 · 매체 분류 · 감상 상태 & 시작일 -->
  <div>
- <label class="block text-[11.5px] font-bold mb-1.5" style="color: var(--text-secondary);">작품 제목</label>
+ <label for="wf-title" class="block text-[11.5px] font-bold mb-1.5" style="color: var(--text-secondary);">작품 제목</label>
  <input id="wf-title" type="text" value="${escapeHtml(editing ? editing.title : '')}"
  placeholder="예: 삼국지, 스타듀밸리"
  class="w-full min-w-0 h-11 px-3.5 rounded-xl text-[13.5px] font-semibold border focus:outline-none"
  style="background: var(--bg-subtle); border-color: var(--border-strong); color: var(--text-primary);" />
- </div>
- <div>
- <label class="block text-[11.5px] font-bold mb-1.5" style="color: var(--text-secondary);">저자 / 제작사 <span class="font-medium opacity-65">(선택)</span></label>
- <input id="wf-author" type="text" value="${escapeHtml(editing ? (editing.author || '') : '')}"
- placeholder="예: 나관중, ConcernedApe"
- class="w-full min-w-0 h-10 px-3.5 rounded-xl text-[13px] font-medium border focus:outline-none"
- style="background: var(--bg-subtle); border-color: var(--border-hairline); color: var(--text-primary);" />
- </div>
  </div>
 
  <!-- 매체 분류 (+ 직접 입력) -->
@@ -6860,39 +6787,53 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
  </div>
 
- <!-- 표지 이미지 / 커스텀 (표지 스타일 선택을 이 섹션 안으로 이동하여 상태 버튼과 오탭 방지) -->
- <div>
- <div class="flex items-center justify-between mb-1.5">
- <label class="text-[11.5px] font-bold" style="color: var(--text-secondary);">표지 이미지 / 커스텀</label>
+ <!-- 접이식 꾸미기 · 상세 옵션 (인물 추가 창과 동일한 접기 패턴 · 작은 표지 썸네일 상시 표시) -->
+ <div class="pt-0.5">
+ <button type="button" id="wf-adv-toggle" aria-expanded="${showWorkAdvOptions ? 'true' : 'false'}"
+ class="w-full px-3 py-2 rounded-2xl border flex items-center justify-between gap-2.5 text-left transition active:scale-[0.99]"
+ style="background: var(--bg-subtle); border-color: var(--border-hairline);">
+ <div class="flex items-center gap-2.5 min-w-0">
+ <div id="wf-adv-thumb" class="w-7 h-10 rounded overflow-hidden shrink-0 border shadow-sm flex items-center justify-center"
+ style="border-color: var(--border-strong); background: var(--bg-elevated);"></div>
+ <div class="min-w-0">
+ <div id="wf-adv-label" class="text-[12px] font-bold" style="color: var(--text-primary);">${showWorkAdvOptions ? '표지 꾸미기 · 상세 접기' : '표지 꾸미기 · 상세 펼치기'}</div>
+ <div id="wf-adv-summary" class="text-[10.5px] font-medium truncate mt-0.5" style="color: var(--text-muted);"></div>
+ </div>
+ </div>
+ <span id="wf-adv-chevron" class="inline-flex shrink-0" style="color: var(--text-secondary);">${showWorkAdvOptions ? ICONS.chevronUp(15) : ICONS.chevronDown(15)}</span>
+ </button>
+
+ <div id="wf-adv-body" class="${showWorkAdvOptions ? '' : 'hidden'} mt-3 space-y-3.5">
+ <!-- 통합 표지 이미지 / 커스텀 (단일 라이브 북커버 미리보기 + 업로드 · 스튜디오) -->
+ <div class="space-y-2.5">
+ <div class="flex items-center justify-between">
+ <span class="text-[11.5px] font-bold" style="color: var(--text-secondary);">표지 스타일 · 이미지</span>
  <button type="button" id="wf-clear-img" class="${coverImage ? '' : 'hidden'} text-[11px] font-semibold underline"
  style="color: var(--text-muted);">이미지 제거</button>
  </div>
 
- <div class="mb-2">
- <div class="text-[10.5px] font-semibold mb-1" style="color: var(--text-muted);">표지 스타일</div>
  <div id="wf-style-group" class="grid grid-cols-3 gap-1.5"></div>
- </div>
 
+ <!-- 단일 통합 라이브 미리보기 + 앨범 / 붙여넣기 / 표지 찾기 / URL -->
  <div class="flex items-center gap-3 p-3 rounded-2xl border"
  style="background: var(--bg-subtle); border-color: var(--border-hairline);">
- <div id="wf-preview-box" class="w-12 h-[68px] rounded-md overflow-hidden shrink-0 border flex items-center justify-center text-[10px] font-bold text-white shadow-sm"
- style="border-color: var(--border-strong);"></div>
+ <div id="wf-text-stage" class="shrink-0 select-none cursor-grab active:cursor-grabbing" style="touch-action: none;" title="실시간 표지 미리보기"></div>
  <div class="flex-1 min-w-0 space-y-1.5">
  <div class="flex items-center gap-1.5 flex-wrap">
- <label class="h-8 px-2.5 rounded-full border text-[11.5px] font-bold inline-flex items-center gap-1 cursor-pointer transition active:scale-95"
+ <label class="h-8 px-2.5 rounded-full border text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition active:scale-95"
  style="background: var(--bg-elevated); border-color: var(--border-strong); color: var(--text-primary);">
- ${ICONS.image(13)}
+ ${ICONS.image(12)}
  <span>내 앨범</span>
  <input id="wf-file-input" type="file" accept="image/*" class="hidden" />
  </label>
  <button type="button" id="wf-paste-img-btn"
- class="h-8 px-2.5 rounded-full border text-[11.5px] font-bold inline-flex items-center gap-1 transition active:scale-95"
+ class="h-8 px-2.5 rounded-full border text-[11px] font-bold inline-flex items-center gap-1 transition active:scale-95"
  style="background: var(--bg-elevated); border-color: var(--border-strong); color: var(--text-primary);"
  title="복사한 표지 이미지나 주소 바로 붙여넣기">
  ${ICONS.clipboard(12)}<span>붙여넣기</span>
  </button>
  <button type="button" id="wf-search-cover-btn"
- class="h-8 px-2.5 rounded-full border text-[11.5px] font-bold inline-flex items-center gap-1 transition active:scale-95"
+ class="h-8 px-2.5 rounded-full border text-[11px] font-bold inline-flex items-center gap-1 transition active:scale-95"
  style="background: var(--bg-elevated); border-color: var(--border-strong); color: var(--text-primary);"
  title="작품 제목으로 Google 이미지 검색 열기">
  ${ICONS.search(12)}<span>표지 찾기</span>
@@ -6904,37 +6845,30 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </button>
  </div>
  <input id="wf-url-input" type="url" value="${escapeHtml(coverImageSourceUrl || (coverImage.startsWith('http') ? coverImage : ''))}"
- placeholder="이미지 URL 또는 복사한 이미지 붙여넣기"
+ placeholder="이미지 URL 또는 붙여넣기"
  class="w-full h-8 px-2.5 rounded-lg text-[11.5px] border focus:outline-none"
  style="background: var(--bg-elevated); border-color: var(--border-hairline); color: var(--text-primary);" />
- <div id="wf-compress-badge" class="text-[10px] font-medium truncate px-1" style="color: var(--text-muted);">자유 비율 크롭 · 복사한 이미지 붙여넣기 지원</div>
+ <div id="wf-compress-badge" class="text-[10px] font-medium truncate" style="color: var(--text-muted);">자유 비율 크롭 · 복사한 이미지 붙여넣기 지원</div>
  </div>
  </div>
 
- <!-- 색상 선택 + 실시간 표지 편집 스튜디오 -->
- <div id="wf-cover-tone-wrap" class="mt-2.5 px-1 space-y-3">
- <div id="wf-swatch-section" class="space-y-2">
+ <!-- 색상 선택 + 스타일별 세부 프리셋 컨트롤 -->
+ <div id="wf-cover-tone-wrap" class="space-y-2.5">
+ <div id="wf-swatch-section" class="space-y-2 px-1">
  <div class="flex items-center justify-between">
- <span id="wf-tone-label" class="text-[11.5px] font-medium" style="color: var(--text-muted);">색상바 컬러 (전집)</span>
+ <span id="wf-tone-label" class="text-[11px] font-medium" style="color: var(--text-muted);">색상바 컬러 (전집)</span>
  <span id="wf-tone-name" class="text-[11px] font-semibold" style="color: var(--text-secondary);"></span>
  </div>
  <div id="wf-color-swatches" class="flex flex-wrap items-center gap-2"></div>
  </div>
 
- <!-- 실시간 표지 미리보기 & 편집 스튜디오 -->
  <div class="p-3 rounded-2xl border space-y-2.5" style="background: var(--bg-subtle); border-color: var(--border-hairline);">
  <div class="flex items-center justify-between gap-2">
  <span id="wf-studio-title" class="text-[11.5px] font-bold" style="color: var(--text-secondary);">전집 표지 프리셋</span>
  <button type="button" id="wf-text-reset" class="text-[10.5px] font-semibold underline" style="color: var(--text-muted);">기본값</button>
  </div>
 
- <div class="flex items-center gap-3.5">
- <!-- 좌측: 실시간 라이브 북커버 -->
- <div id="wf-text-stage" class="shrink-0 select-none cursor-grab active:cursor-grabbing" style="touch-action: none;" title="실시간 표지 미리보기"></div>
-
- <!-- 우측: 스타일별 컨트롤 (전집 / 풀 이미지 상단 띠 / 노트·단색 글자 배치) -->
- <div class="flex-1 min-w-0 space-y-2.5">
- <!-- 풀 이미지 전용: 상단 컬러매칭 전용 헤더 컨트롤 (기종 칩 + 직접입력 · 비우면 숨김) -->
+ <!-- 풀 이미지 전용: 상단 컬러매칭 전용 헤더 컨트롤 -->
  <div id="wf-full-badge-controls" class="hidden space-y-2">
  <div>
  <label class="block text-[10px] font-semibold mb-1" style="color: var(--text-muted);">전용 헤더 텍스트 <span class="opacity-60">(비우면 숨김)</span></label>
@@ -6974,7 +6908,6 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  <button type="button" data-ct-align="right" class="h-7 rounded-lg text-[11px] font-bold border transition active:scale-95">우</button>
  </div>
  </div>
-
  <div>
  <div class="text-[10.5px] font-semibold mb-1" style="color: var(--text-muted);">세로 위치</div>
  <div class="grid grid-cols-3 gap-1">
@@ -7037,8 +6970,6 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  <input id="wf-text-scale" type="range" min="50" max="160" step="5" value="${Math.round(coverText.scale * 100)}"
  class="w-full" style="accent-color: var(--accent-solid);" />
  </div>
- </div>
- </div>
 
  <div class="flex items-center justify-between text-[10px]" style="color: var(--text-muted);">
  <span id="wf-studio-hint">위에서 사진을 넣으면 상단 42% 영역에 자동 배치됩니다</span>
@@ -7048,12 +6979,23 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
  </div>
 
- <!-- 줄거리 및 메모 -->
+ <!-- 저자 / 제작사 (전집 표지 하단 연동) -->
  <div>
- <label class="block text-[11.5px] font-bold mb-1.5" style="color: var(--text-secondary);">줄거리 및 메모</label>
+ <label for="wf-author" class="block text-[11.5px] font-bold mb-1.5" style="color: var(--text-secondary);">저자 / 제작사 <span class="font-medium opacity-65">(선택)</span></label>
+ <input id="wf-author" type="text" value="${escapeHtml(editing ? (editing.author || '') : '')}"
+ placeholder="예: 나관중, ConcernedApe"
+ class="w-full min-w-0 h-10 px-3.5 rounded-xl text-[13px] font-medium border focus:outline-none"
+ style="background: var(--bg-subtle); border-color: var(--border-hairline); color: var(--text-primary);" />
+ </div>
+
+ <!-- 줄거리 및 메모 (전용 메모 창과 연동) -->
+ <div>
+ <label for="wf-memo" class="block text-[11.5px] font-bold mb-1.5" style="color: var(--text-secondary);">줄거리 및 메모 <span class="font-medium opacity-65">(전용 메모 창과 연동)</span></label>
  <textarea id="wf-memo" rows="2" placeholder="작품 배경이나 기억해 둘 포인트를 짧게 적어두세요"
  class="w-full p-3 rounded-xl text-[12.5px] border focus:outline-none resize-none"
- style="background: var(--bg-subtle); border-color: var(--border-strong); color: var(--text-primary);">${escapeHtml(editing ? editing.memo : '')}</textarea>
+ style="background: var(--bg-subtle); border-color: var(--border-hairline); color: var(--text-primary);">${escapeHtml(editing ? editing.memo : '')}</textarea>
+ </div>
+ </div>
  </div>
  </div>
 
@@ -7132,8 +7074,64 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  });
  }
 
+ function setWorkAdvOpen(open) {
+ showWorkAdvOptions = Boolean(open);
+ const bodyEl = document.getElementById('wf-adv-body');
+ const toggleBtn = document.getElementById('wf-adv-toggle');
+ const lblEl = document.getElementById('wf-adv-label');
+ const chevEl = document.getElementById('wf-adv-chevron');
+ if (bodyEl) bodyEl.classList.toggle('hidden', !showWorkAdvOptions);
+ if (toggleBtn) toggleBtn.setAttribute('aria-expanded', showWorkAdvOptions ? 'true' : 'false');
+ if (lblEl) lblEl.textContent = showWorkAdvOptions ? '표지 꾸미기 · 상세 접기' : '표지 꾸미기 · 상세 펼치기';
+ if (chevEl) chevEl.innerHTML = showWorkAdvOptions ? ICONS.chevronUp(15) : ICONS.chevronDown(15);
+ }
+
+ function refreshAdvSummary() {
+ const thumbEl = document.getElementById('wf-adv-thumb');
+ const sumEl = document.getElementById('wf-adv-summary');
+ const isLit = selectedStyle === 'lit';
+ const isFull = selectedStyle === 'full';
+ const pal = getPalette(selectedColor);
+ const previewCoverUrl = ImageStore.resolveDisplayUrl(coverImage);
+ const styleLabel = isLit ? '전집' : isFull ? '풀 이미지' : '노트';
+
+ if (thumbEl) {
+ if (isLit) {
+ const barInfo = getLitBarInfo(selectedColor);
+ const topHtml = previewCoverUrl
+ ? `<img src="${escapeHtml(previewCoverUrl)}" class="w-full h-full object-cover block" onerror="this.style.display='none'" />`
+ : `<div class="w-full h-full" style="background:${shadeHex(barInfo.hex, -0.32)};"></div>`;
+ thumbEl.innerHTML = `<div class="w-full h-full flex flex-col bg-white">
+ <div class="w-full shrink-0 overflow-hidden" style="height:42%;">${topHtml}</div>
+ <div class="flex-1 px-1 flex flex-col justify-center gap-0.5 bg-white">
+ <div style="width:78%; height:2.5px; background:${escapeHtml(barInfo.hex)};"></div>
+ <div style="width:60%; height:2.5px; background:${escapeHtml(barInfo.hex)}; opacity:0.65;"></div>
+ </div>
+ </div>`;
+ } else if (previewCoverUrl) {
+ const hdrHtml = (isFull && coverBadge.trim())
+ ? `<div class="w-full shrink-0" style="height:4px; background:${escapeHtml(pal.colors[1])};"></div>`
+ : '';
+ thumbEl.innerHTML = `<div class="w-full h-full flex flex-col" style="background:${escapeHtml(pal.colors[1])};">${hdrHtml}<img src="${escapeHtml(previewCoverUrl)}" class="w-full flex-1 min-h-0 object-cover block" onerror="this.style.display='none'" /></div>`;
+ } else {
+ thumbEl.innerHTML = `<div class="w-full h-full flex items-center justify-center" style="background:linear-gradient(155deg, ${pal.colors[0]}, ${pal.colors[2]});"><span class="w-3 h-[1px] opacity-70" style="background:${pal.textColor || '#FFFFFF'};"></span></div>`;
+ }
+ }
+
+ if (sumEl) {
+ const parts = [styleLabel];
+ if (isLit) parts.push(getLitBarInfo(selectedColor).name);
+ else if (previewCoverUrl) parts.push('사진 적용');
+ else parts.push(pal.name);
+ const authorVal = (document.getElementById('wf-author')?.value || '').trim();
+ if (authorVal) parts.push(authorVal);
+ const memoVal = (document.getElementById('wf-memo')?.value || '').trim();
+ if (memoVal) parts.push('메모 있음');
+ sumEl.textContent = parts.join(' · ');
+ }
+ }
+
  function refreshPreview() {
- const box = document.getElementById('wf-preview-box');
  const clearBtn = document.getElementById('wf-clear-img');
  const recropBtn = document.getElementById('wf-recrop-btn');
  const toneWrap = document.getElementById('wf-cover-tone-wrap');
@@ -7147,60 +7145,18 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const studioHint = document.getElementById('wf-studio-hint');
  const scaleTitle = document.getElementById('wf-text-scale-title');
  const textStage = document.getElementById('wf-text-stage');
- const activeMedia = getEffectiveActiveMedia();
  const isLit = selectedStyle === 'lit';
  const isFull = selectedStyle === 'full';
- const isNote = selectedStyle === 'note';
  const pal = getPalette(selectedColor);
  const previewCoverUrl = ImageStore.resolveDisplayUrl(coverImage);
  const isLocalImg = Boolean(originalAlbumFile || ImageStore.extractId(coverImage) || (previewCoverUrl && previewCoverUrl.startsWith('data:image/')));
 
- if (previewCoverUrl) {
- const r = isLit ? 1.55 : sanitizeCoverRatio(coverRatio);
- if (r) {
- const pw = r >= (56 / 74) ? 56 : Math.max(34, Math.round(74 * r));
- const ph = r >= (56 / 74) ? Math.max(34, Math.round(56 / r)) : 74;
- box.style.width = `${pw}px`;
- box.style.height = `${ph}px`;
- } else {
- box.style.width = '48px';
- box.style.height = '68px';
- }
- box.style.background = pal.colors[1];
- if (isFull && coverBadge.trim()) {
- const phWithHdr = Math.min(76, (parseInt(box.style.height, 10) || 68) + 6);
- box.style.height = `${phWithHdr}px`;
- box.innerHTML = `<div class="w-full h-full flex flex-col"><div class="w-full shrink-0" style="height: 6px; background: ${escapeHtml(pal.colors[1])}; border-bottom: 1px solid ${pal.isLight ? 'rgba(15,23,42,0.14)' : 'rgba(255,255,255,0.18)'};"></div><img src="${escapeHtml(previewCoverUrl)}" class="w-full flex-1 min-h-0 object-cover" onerror="this.style.display='none'" /></div>`;
- } else {
- box.innerHTML = `<img src="${escapeHtml(previewCoverUrl)}" class="w-full h-full object-cover" onerror="this.style.display='none'" />`;
- }
- clearBtn.classList.remove('hidden');
- if (recropBtn) recropBtn.classList.toggle('hidden', !isLocalImg);
- } else {
- box.style.width = '48px';
- box.style.height = '68px';
- if (isLit) {
- const barInfo = getLitBarInfo(selectedColor);
- box.style.background = '#FFFFFF';
- box.innerHTML = `<div class="w-full h-full flex flex-col">
- <div class="w-full" style="height:42%; background:${shadeHex(barInfo.hex, -0.32)};"></div>
- <div class="flex-1 bg-white px-1.5 py-1 flex flex-col justify-center gap-0.5">
- <div style="width:72%; height:3px; background:${escapeHtml(barInfo.hex)};"></div>
- <div class="lit-serif text-[7px] font-bold text-slate-900 leading-none truncate">전집</div>
- <div style="width:72%; height:3px; background:${escapeHtml(barInfo.hex)};"></div>
- </div>
- </div>`;
- } else {
- box.style.background = `linear-gradient(155deg, ${pal.colors[0]}, ${pal.colors[2]})`;
- box.innerHTML = `<span class="px-1 text-center leading-tight opacity-90" style="color:${pal.textColor || '#FFFFFF'}">${escapeHtml(isNote ? 'NOTE' : (coverBadge || activeMedia))}</span>`;
- }
- clearBtn.classList.add('hidden');
- if (recropBtn) recropBtn.classList.add('hidden');
- }
+ if (clearBtn) clearBtn.classList.toggle('hidden', !previewCoverUrl);
+ if (recropBtn) recropBtn.classList.toggle('hidden', !previewCoverUrl || !isLocalImg);
 
- // 스튜디오 노출 규칙:
+ // 스튜디오 컨트롤 노출 규칙:
  // - 전집: 항상 노출 (상단 이미지 + 색상바)
- // - 풀 이미지: 항상 노출 (이미지 유무 상관없이 컬러매칭 전용 헤더 · 색상 스와치 편집 + 이미지 없을 때 단색 글자 편집)
+ // - 풀 이미지: 항상 노출 (전용 헤더 · 색상 스와치 + 이미지 없을 때 단색 글자 편집)
  // - 노트: 이미지 없을 때만 노출 (단색 톤 + 글자 배치)
  const showStudio = isLit || isFull || !previewCoverUrl;
  const showSwatches = isLit || isFull || !previewCoverUrl;
@@ -7238,14 +7194,14 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  ? (previewCoverUrl ? '전용 헤더는 이미지 바깥 위쪽에 컬러매칭되며, 비우면 숨겨집니다' : '표지 위 글자를 끌어 옮기고 상단 헤더를 설정할 수 있습니다')
  : '표지 위 글자를 직접 끌어 자유롭게 옮길 수 있습니다';
  }
- const canDragText = showNormalText;
+ }
  if (textStage) {
- textStage.classList.toggle('cursor-grab', canDragText);
- textStage.classList.toggle('active:cursor-grabbing', canDragText);
- textStage.title = canDragText ? '글자를 끌어 원하는 위치로 이동하세요' : '실시간 표지 미리보기';
+ textStage.classList.toggle('cursor-grab', showNormalText);
+ textStage.classList.toggle('active:cursor-grabbing', showNormalText);
+ textStage.title = showNormalText ? '글자를 끌어 원하는 위치로 이동하세요' : '실시간 표지 미리보기';
  }
  renderTextStage();
- }
+ refreshAdvSummary();
  }
 
  function syncCoverTextControls() {
@@ -7314,7 +7270,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  coverStyle: selectedStyle,
  coverBadge,
  coverColor: selectedColor,
- coverImage: (selectedStyle === 'lit' || selectedStyle === 'full') ? coverImage : '',
+ coverImage,
  coverRatio,
  coverText,
  litMeta,
@@ -7476,13 +7432,21 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  renderColorSwatches();
  refreshPreview();
 
- // 제목·저자·전집 메타·풀 이미지 상단 띠 입력 시 실시간 표지 미리보기 동기화
+ const wfAdvToggleBtn = document.getElementById('wf-adv-toggle');
+ if (wfAdvToggleBtn) {
+ wfAdvToggleBtn.onclick = () => setWorkAdvOpen(!showWorkAdvOptions);
+ }
+
+ // 제목·저자·메모·전집 메타·풀 이미지 상단 띠 입력 시 실시간 표지 미리보기 및 요약 동기화
  document.getElementById('wf-title').addEventListener('input', () => {
  if (!coverImage || selectedStyle === 'lit') renderTextStage();
+ refreshAdvSummary();
  });
  document.getElementById('wf-author').addEventListener('input', () => {
  if (selectedStyle === 'lit') renderTextStage();
+ refreshAdvSummary();
  });
+ document.getElementById('wf-memo').addEventListener('input', refreshAdvSummary);
  document.querySelectorAll('[data-lit-series]').forEach(btn => {
  btn.onclick = () => {
  const val = btn.dataset.litSeries;
@@ -7888,6 +7852,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (fileOrBlob.size > IMAGE_MAX_INPUT_BYTES) { showToast('파일 크기가 너무 큽니다(최대 25MB)', null, { isError: true }); return false; }
  if (fileOrBlob.type && /^image\/svg/i.test(fileOrBlob.type)) { showToast('SVG 형식은 지원하지 않습니다. PNG/JPG/WebP 이미지를 사용해 주세요', null, { isError: true }); return false; }
  originalAlbumFile = fileOrBlob;
+ if (!showWorkAdvOptions) setWorkAdvOpen(true);
  launchCoverCropper(fileOrBlob, true);
  return true;
  };
@@ -11143,19 +11108,16 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
 
  // Fix 4: 확인창을 여는 시점에는 기존 스냅샷을 덮어쓰지 않고, 메모리에서 최신 편집(미저장 포함) 기준 스냅샷을 준비
- const lockedBefore = isCorruptedLocked();
- if (!lockedBefore && storageState.status !== 'conflict' && (storageState.dirty || AutosaveScheduler.hasPending())) {
+ if (storageState.status !== 'conflict' && (storageState.dirty || AutosaveScheduler.hasPending())) {
  await AutosaveScheduler.flush({ silent: true });
  }
  const confirmedRev = storageState.revision;
- const hadUnsavedEdits = !lockedBefore && (storageState.dirty || AutosaveScheduler.hasPending());
+ const hadUnsavedEdits = storageState.dirty || AutosaveScheduler.hasPending();
  let preparedSnap = null;
- if (!lockedBefore) {
  try {
  preparedSnap = await StorageAdapter.buildPreRestoreSnapshotRecord(appData, 'before_restore');
  } catch (_) {
  preparedSnap = null;
- }
  }
 
  const curWorkCount = appData.works.length;
@@ -11236,11 +11198,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
  ` : ''}
 
- ${lockedBefore ? `
- <div class="p-2.5 rounded-xl border text-[11.5px]" style="background: var(--bg-subtle); border-color: var(--border-hairline); color: var(--text-secondary);">
- 손상 보호 잠금 상태에서 복구를 진행합니다. 기존 직전 스냅샷은 덮어쓰지 않고 유지됩니다.
- </div>
- ` : allowWithoutSnapshot ? `
+ ${allowWithoutSnapshot ? `
  <div class="p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-[11.5px] space-y-2">
  <div class="font-bold text-amber-600 dark:text-amber-400">내부 스냅샷 없이 교체를 진행할 준비가 되었습니다</div>
  <div style="color: var(--text-secondary);">필요하다면 아래 버튼으로 현재 기록을 JSON 파일로 먼저 보관한 뒤 교체를 확정해 주세요.</div>
@@ -11361,7 +11319,6 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  const prevRev = storageState.revision;
  const prevStatus = storageState.status;
- const prevCorruptedLock = storageState.corruptedLock;
  const restorePayload = JSON.parse(JSON.stringify(check.normalized));
  restorePayload._rev = prevRev;
 
@@ -11370,9 +11327,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  forceFull: true,
  expectedRevision: confirmedRev,
  forceOverwriteConflict: false,
- forceOverwriteCorrupted: true,
  pruneOrphanBlobs: true,
- preRestoreSnapshot: (!lockedBefore && snapReady && !allowWithoutSnapshot) ? preparedSnap.record : null,
+ preRestoreSnapshot: (snapReady && !allowWithoutSnapshot) ? preparedSnap.record : null,
  allowWithoutSnapshot,
  silent: true
  });
@@ -11380,8 +11336,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (!res || !res.ok) {
  // 전역 appData는 변경되지 않았으므로 저장 상태만 정리 (partialCleanup 시 원격 리비전 유지)
  if (!res?.partialCleanup) storageState.revision = prevRev;
- storageState.corruptedLock = prevCorruptedLock;
- storageState.status = prevCorruptedLock ? 'corrupted' : prevStatus;
+ storageState.status = prevStatus;
  updateSaveStatusUI();
 
  if (res?.code === 'CONFLICT') {
@@ -11463,27 +11418,22 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  async function showResetConfirm(options = {}) {
  const { reconfirmNotice = '', allowWithoutSnapshot = false } = options;
- const lockedBefore = isCorruptedLocked();
- if (!lockedBefore && storageState.status !== 'conflict' && (storageState.dirty || AutosaveScheduler.hasPending())) {
+ if (storageState.status !== 'conflict' && (storageState.dirty || AutosaveScheduler.hasPending())) {
  await AutosaveScheduler.flush({ silent: true });
  }
  const confirmedRev = storageState.revision;
- const hadUnsavedEdits = !lockedBefore && (storageState.dirty || AutosaveScheduler.hasPending());
+ const hadUnsavedEdits = storageState.dirty || AutosaveScheduler.hasPending();
  let preparedSnap = null;
- if (!lockedBefore) {
  try {
  preparedSnap = await StorageAdapter.buildPreRestoreSnapshotRecord(appData, 'before_reset');
  } catch (_) {
  preparedSnap = null;
  }
- }
  if (!isModalSessionActive(settingsSession)) return;
 
  const snapMissingCount = preparedSnap?.bundle?.missingCount || 0;
  const snapReady = Boolean(preparedSnap && preparedSnap.record);
- const snapNote = lockedBefore
- ? '손상 보호 잠금 중: 기존 스냅샷은 유지됩니다'
- : allowWithoutSnapshot
+ const snapNote = allowWithoutSnapshot
  ? '내부 스냅샷 없이 진행 (먼저 JSON 내려받기 권장)'
  : !snapReady
  ? '스냅샷 준비 실패 — 먼저 JSON 저장 권장'
@@ -11495,7 +11445,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  <div class="rounded-2xl p-3 border border-rose-500/30 bg-rose-500/5 space-y-2">
  ${reconfirmNotice ? `<div class="text-[11px] font-semibold text-amber-600 dark:text-amber-400">${escapeHtml(reconfirmNotice)}</div>` : ''}
  <div class="text-[11.5px] font-semibold text-rose-500">모든 기록을 기본 샘플로 되돌릴까요? (현재 r${confirmedRev} · ${escapeHtml(snapNote)})</div>
- ${(allowWithoutSnapshot || !snapReady || snapMissingCount > 0 || hadUnsavedEdits) && !lockedBefore ? `
+ ${(allowWithoutSnapshot || !snapReady || snapMissingCount > 0 || hadUnsavedEdits) ? `
  <button type="button" id="st-reset-export-first"
  class="w-full h-8 rounded-lg border text-[11px] font-bold inline-flex items-center justify-center gap-1"
  style="background: var(--bg-elevated); border-color: var(--border-strong); color: var(--text-primary);">
@@ -11533,7 +11483,6 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const rollbackCopy = JSON.parse(JSON.stringify(appData));
  const prevRev = storageState.revision;
  const prevStatus = storageState.status;
- const prevCorruptedLock = storageState.corruptedLock;
 
  clearTimeout(AutosaveScheduler.debounceTimer);
  AutosaveScheduler.debounceTimer = null;
@@ -11543,15 +11492,13 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const resetRes = await StorageAdapter.resetAsync({
  expectedRevision: confirmedRev,
  forceOverwriteConflict: false,
- forceOverwriteCorrupted: true,
- preRestoreSnapshot: (!lockedBefore && snapReady && !allowWithoutSnapshot) ? preparedSnap.record : null,
+ preRestoreSnapshot: (snapReady && !allowWithoutSnapshot) ? preparedSnap.record : null,
  allowWithoutSnapshot
  });
  if (!resetRes.ok) {
  appData = rollbackCopy;
  if (!resetRes.result?.partialCleanup) storageState.revision = prevRev;
- storageState.corruptedLock = prevCorruptedLock;
- storageState.status = prevCorruptedLock ? 'corrupted' : prevStatus;
+ storageState.status = prevStatus;
  updateSaveStatusUI();
 
  if (resetRes.result?.code === 'CONFLICT') {
@@ -12455,44 +12402,42 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  function renderCanvasLogOverlay(work) {
  const wrap = document.getElementById('canvas-log-overlay');
- const counterEl = document.getElementById('canvas-log-counter');
- const prevEl = document.getElementById('canvas-log-prev');
- const latestEl = document.getElementById('canvas-log-latest');
- if (!wrap || !prevEl || !latestEl) return;
+ const linesEl = document.getElementById('canvas-log-lines');
+ const jumpBtn = document.getElementById('canvas-log-jump-latest');
+ if (!wrap || !linesEl) return;
  const logs = (work && Array.isArray(work.logs)) ? work.logs.filter(l => (l.text || '').trim()) : [];
  if (!logs.length) {
  uiState.logScrollIndex = 0;
  wrap.classList.add('hidden');
- if (counterEl) { counterEl.classList.add('hidden'); counterEl.textContent = ''; }
- prevEl.classList.add('hidden');
- prevEl.textContent = '';
- latestEl.textContent = '';
+ linesEl.innerHTML = '';
+ if (jumpBtn) jumpBtn.classList.add('hidden');
  return;
  }
  if (uiState.logScrollIndex >= logs.length) uiState.logScrollIndex = logs.length - 1;
  if (uiState.logScrollIndex < 0) uiState.logScrollIndex = 0;
  const idx = uiState.logScrollIndex;
 
+ const MAX_VISIBLE = 5;
+ const OPACITIES = [0.95, 0.68, 0.45, 0.28, 0.15];
+ const visibleItems = [];
+ for (let age = Math.min(MAX_VISIBLE - 1, logs.length - 1 - idx); age >= 0; age--) {
+ visibleItems.push({ log: logs[idx + age], age });
+ }
+
+ linesEl.innerHTML = visibleItems.map(({ log, age }) => {
+ const isAnchor = age === 0;
+ const cls = isAnchor
+ ? 'canvas-log-text w-full truncate text-[12.5px] font-semibold leading-snug'
+ : 'canvas-log-text w-full truncate text-[11px] font-medium leading-snug';
+ const colorVar = isAnchor ? 'var(--text-primary)' : 'var(--text-secondary)';
+ const opacityVal = OPACITIES[age] ?? 0.15;
+ return `<span class="${cls}" style="color: ${colorVar}; opacity: ${opacityVal};">${escapeHtml(log.text.trim())}</span>`;
+ }).join('');
+
+ if (jumpBtn) {
+ jumpBtn.classList.toggle('hidden', idx <= 0);
+ }
  wrap.classList.remove('hidden');
- latestEl.textContent = logs[idx].text.trim();
-
- if (idx + 1 < logs.length) {
- prevEl.textContent = logs[idx + 1].text.trim();
- prevEl.classList.remove('hidden');
- } else {
- prevEl.textContent = '';
- prevEl.classList.add('hidden');
- }
-
- if (counterEl) {
- if (logs.length > 2) {
- counterEl.textContent = `${idx + 1} / ${logs.length}`;
- counterEl.classList.remove('hidden');
- } else {
- counterEl.textContent = '';
- counterEl.classList.add('hidden');
- }
- }
  }
 
  function highlightNewEdge(edgeId) {
@@ -13874,7 +13819,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const icon = document.getElementById('canvas-save-icon');
  if (!savedOk) {
  vibrate([25, 40, 25]);
- if (storageState.status !== 'conflict' && !isCorruptedLocked() && !isIdbFallbackLocked()) {
+ if (storageState.status !== 'conflict') {
  openSaveFailureModal();
  }
  return;
@@ -13930,11 +13875,25 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  fitToView();
  };
 
- // 우측 하단 기록 로그: 위아래 세로 드래그·스크롤로 누적 로그 탐색 / 짧은 단일 탭으로 전체 창 열기 (#38)
+ // 우측 하단 기록 로그(아래=최신): 아래로 끌어 과거 탐색, 위로 올려 최신 복귀 / '최신 ↓' 원탭 점프 / 단일 탭으로 전체 창 열기
  const logOverlayEl = document.getElementById('canvas-log-overlay');
+ const logJumpLatestBtn = document.getElementById('canvas-log-jump-latest');
  let logDragState = { active: false, pointerId: null, startY: 0, startIndex: 0, didDrag: false };
 
+ if (logJumpLatestBtn) {
+ logJumpLatestBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+ logJumpLatestBtn.addEventListener('click', (e) => {
+ e.stopPropagation();
+ e.preventDefault();
+ uiState.logScrollIndex = 0;
+ vibrate(6);
+ const w = getActiveWork();
+ if (w) renderCanvasLogOverlay(w);
+ });
+ }
+
  logOverlayEl.addEventListener('pointerdown', (e) => {
+ if (e.target.closest('#canvas-log-jump-latest')) return;
  e.stopPropagation();
  logDragState = {
  active: true,
@@ -13958,7 +13917,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  logDragState.didDrag = true;
  }
  if (logDragState.didDrag && logs.length > 1) {
- const step = Math.round(-dy / 22);
+ // 아래로 끌어내리면(dy > 0) 위쪽의 오래된 로그가 내려오고, 위로 올리면 최신(0)으로 복귀
+ const step = Math.round(dy / 22);
  const nextIdx = Math.min(Math.max(logDragState.startIndex + step, 0), logs.length - 1);
  if (nextIdx !== uiState.logScrollIndex) {
  uiState.logScrollIndex = nextIdx;
@@ -13995,7 +13955,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const w = getActiveWork();
  const logs = (w && Array.isArray(w.logs)) ? w.logs.filter(l => (l.text || '').trim()) : [];
  if (logs.length <= 1) return;
- const dir = e.deltaY > 0 ? 1 : -1;
+ const dir = e.deltaY < 0 ? 1 : -1;
  const nextIdx = Math.min(Math.max((uiState.logScrollIndex || 0) + dir, 0), logs.length - 1);
  if (nextIdx !== uiState.logScrollIndex) {
  uiState.logScrollIndex = nextIdx;
@@ -14003,8 +13963,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  }, { passive: false });
 
- // LL-34: 캔버스 하단 자막 로그 키보드 조작 (Enter/Space 열기, 위아래 화살표 탐색)
+ // LL-34: 캔버스 하단 자막 로그 키보드 조작 (Enter/Space 열기, ArrowUp=과거, ArrowDown=최신, End=최신 점프)
  logOverlayEl.addEventListener('keydown', (e) => {
+ if (e.target.closest('#canvas-log-jump-latest')) return;
  const w = getActiveWork();
  if (!w) return;
  if (e.key === 'Enter' || e.key === ' ') {
@@ -14017,10 +13978,17 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  e.stopPropagation();
  const logs = Array.isArray(w.logs) ? w.logs.filter(l => (l.text || '').trim()) : [];
  if (logs.length <= 1) return;
- const dir = e.key === 'ArrowDown' ? 1 : -1;
+ const dir = e.key === 'ArrowUp' ? 1 : -1;
  const nextIdx = Math.min(Math.max((uiState.logScrollIndex || 0) + dir, 0), logs.length - 1);
  if (nextIdx !== uiState.logScrollIndex) {
  uiState.logScrollIndex = nextIdx;
+ renderCanvasLogOverlay(w);
+ }
+ } else if (e.key === 'End') {
+ e.preventDefault();
+ e.stopPropagation();
+ if (uiState.logScrollIndex !== 0) {
+ uiState.logScrollIndex = 0;
  renderCanvasLogOverlay(w);
  }
  }
@@ -14225,10 +14193,6 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  };
  }
 
- function openCorruptedDataModal() {}
- function openIdbUnavailableModal() {}
- async function retryIndexedDBRecovery() { return false; }
-
  function openTabConflictModal() {
  openModal(`
  <div class="flex items-center justify-between mb-3">
@@ -14312,11 +14276,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  17. 오프라인 실행 · 선택형 PWA 서비스 워커 · 오리진 안내 (LL-39, LL-44)
  ========================================================================= */
  const AppOfflineManager = {
- APP_VERSION: 'r29-20261222',
- RELEASE_ID: 'r29-20261222',
- MANIFEST_PATH: './manifest.r29-20261222.json',
+ APP_VERSION: 'r30-20261224',
+ RELEASE_ID: 'r30-20261224',
+ MANIFEST_PATH: './manifest.r30-20261224.json',
  SHELL_CACHE_PREFIX: 'lorelink-shell-',
- SHELL_CACHE_NAME: 'lorelink-shell-r29-20261222',
+ SHELL_CACHE_NAME: 'lorelink-shell-r30-20261224',
  online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
  swStatus: 'single-file', // 'single-file' | 'registering' | 'active' | 'update-ready' | 'not-ready' | 'unsupported'
  swRegistration: null,
@@ -14559,23 +14523,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  return { ok: false, reason };
  };
 
- // 1) 손상 잠금 또는 IndexedDB 일시 장애 보호 상태면 즉시 중단
- if (isIdbFallbackLocked()) {
- return abortUpdate(
- 'idb_unavailable',
- 'IndexedDB 일시 장애 보호 중에는 업데이트할 수 없습니다. 재연결 또는 JSON 백업을 먼저 진행해 주세요.',
- openIdbUnavailableModal
- );
- }
- if (isCorruptedLocked()) {
- return abortUpdate(
- 'corrupted_lock',
- '손상 보호 잠금 중에는 업데이트할 수 없습니다. 원본 보관 또는 복구를 먼저 진행해 주세요.',
- openCorruptedDataModal
- );
- }
-
- // 2) 대기·미저장 변경 사항 flush 및 실패/예외/중간 추가 편집 검증 (Fix 2)
+ // 1) 대기·미저장 변경 사항 flush 및 실패/예외/중간 추가 편집 검증 (Fix 2)
  const seqBefore = AutosaveScheduler.mutationSeq;
  let flushRes = { ok: true };
  try {
@@ -14592,13 +14540,6 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  );
  }
 
- if (isCorruptedLocked() || flushRes?.code === 'CORRUPTED_LOCK') {
- return abortUpdate(
- 'corrupted_lock',
- '손상 보호 잠금으로 저장이 차단되어 업데이트를 중단했습니다.',
- openCorruptedDataModal
- );
- }
  if (storageState.status === 'conflict' || flushRes?.code === 'CONFLICT') {
  return abortUpdate(
  'conflict',
@@ -14673,22 +14614,6 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (settled) return;
 
  // 활성화 완료 시점 동기 재검사 (검사 통과 ~ reloadOnce() 사이 비동기 대기 없음)
- if (isIdbFallbackLocked()) {
- finishFail(
- 'idb_unavailable',
- 'IndexedDB 일시 장애 보호 상태가 감지되어 새로고침을 중단했습니다. 재연결 또는 JSON 백업을 먼저 진행해 주세요.',
- { openModalFn: openIdbUnavailableModal, activated: true }
- );
- return;
- }
- if (isCorruptedLocked()) {
- finishFail(
- 'corrupted_lock',
- '손상 보호 잠금 상태가 감지되어 새로고침을 중단했습니다. 원본 보관 또는 복구를 먼저 진행해 주세요.',
- { openModalFn: openCorruptedDataModal, activated: true }
- );
- return;
- }
  if (storageState.status === 'conflict') {
  finishFail(
  'conflict',
