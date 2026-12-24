@@ -9,7 +9,7 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
  <meta name="apple-mobile-web-app-title" content="LoreLink" />
- <meta name="lorelink-release" content="r31-20261224" />
+ <meta name="lorelink-release" content="r32-20261224" />
  <title>LoreLink — 나만의 서재 & 인물관계도</title>
  <meta name="description" content="책·게임·만화·기타 작품의 인물관계도와 감상 기록을 정리하는 나만의 서재 웹앱" />
  <meta property="og:type" content="website" />
@@ -1740,85 +1740,80 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  trashedWorks: [],
  works: [
  {
- id: 'sample_tk_peach',
- title: '삼국지연의 — 도원결의 편',
- seriesGroup: '삼국지연의',
- author: '나관중',
- factionNames: { '#10B981': '유비 삼형제', '#E11D48': '동탁 군벌', '#7C3AED': '연환계' },
+ id: 'sample_sherlock_1',
+ title: '셜록 홈즈 — 주홍색 연구',
+ seriesGroup: '셜록 홈즈',
+ author: '아서 코난 도일',
+ factionNames: { '#3B82F6': '베이커가 221B', '#64748B': '스코틀랜드 야드', '#E11D48': '사건 관련자' },
  media: '책',
  status: '감상 중',
- progress: '1부 도원결의',
+ progress: '주홍색 연구',
  startedAt: '2026-10-01',
  finishedAt: '',
  rating: 0,
  review: '',
  logs: [
- { id: 'log_p1', date: '2026.10.16', progress: '', text: '왕윤의 연환계 성공 — 여포가 동탁을 베고 퇴장 처리' },
- { id: 'log_p2', date: '2026.10.03', progress: '', text: '복숭아밭에서 유비·관우·장비 의형제 결의' }
+ { id: 'log_sh1_1', date: '2026.10.14', progress: '', text: '벽에 남은 RACHE 단서 해석 — 범인 제퍼슨 호프 지목' },
+ { id: 'log_sh1_2', date: '2026.10.02', progress: '', text: '베이커가 221B에서 홈즈와 왓슨 첫 만남' }
  ],
  coverStyle: 'lit',
  coverColor: '#DC2626',
  coverBadge: '',
- litMeta: { series: '세계문학전집', vol: '1', subtitle: 'Romance of the Three Kingdoms', translator: '' },
+ litMeta: { series: '세계문학전집', vol: '1', subtitle: 'A Study in Scarlet', translator: '' },
  coverImage: '',
- memo: '황건적의 난부터 동탁 토벌전까지. 의형제 결의와 동탁(퇴장)·여포(다중 세력)의 배신 구도 정리.',
+ memo: '홈즈와 왓슨의 첫 만남과 복수극의 전말. 1권(주홍색 연구)에서 2권(바스커빌 가문의 개)으로 이어지는 시리즈 묶음 예시.',
  updatedAt: Date.now() - 1000,
  nodes: [
- { id: 'p1', name: '유비', role: '촉의 시작 · 인덕의 리더', memo: '돗자리 장수에서 천하의 영웅으로 출발.', exited: false, exitReason: '', color: '#10B981', colors: ['#10B981'], avatar: '', x: 140, y: 30 },
- { id: 'p2', name: '관우', role: '의리의 무장 · 청룡언월도', memo: '붉은 얼굴과 긴 수염. 의리를 목숨보다 중시.', exited: false, exitReason: '', color: '#10B981', colors: ['#10B981'], avatar: '', x: -50, y: 270 },
- { id: 'p3', name: '장비', role: '맹장 · 장팔사모', memo: '성격은 불같지만 형님들께는 절대 복종.', exited: false, exitReason: '', color: '#10B981', colors: ['#10B981'], avatar: '', x: 330, y: 270 },
- { id: 'p4', name: '동탁', role: '폭군 태사 · 낙양 장악', memo: '권력을 휘두르다 연환계에 걸려 최후를 맞음.', exited: true, exitReason: '사망', color: '#E11D48', colors: ['#E11D48'], avatar: '', x: 690, y: 30 },
- { id: 'p5', name: '여포', role: '천하무쌍 · 방천화극', memo: '양아버지 갈아타기 전과 다수. 다중 세력 컬러 예시.', exited: false, exitReason: '', color: '#E11D48', colors: ['#E11D48', '#7C3AED'], avatar: '', x: 690, y: 310 },
- { id: 'p6', name: '초선', role: '연환계의 핵심 인물', memo: '동탁과 여포 사이를 이간질해 정국을 뒤집음.', exited: false, exitReason: '', color: '#7C3AED', colors: ['#7C3AED'], avatar: '', x: 1050, y: 170 }
+ { id: 'sh1', name: '셜록 홈즈', role: '자문 탐정 · 베이커가 221B', memo: '관찰력과 추리의 달인. 사건이 없으면 무료해짐.', exited: false, exitReason: '', color: '#3B82F6', colors: ['#3B82F6'], avatar: '', x: 140, y: 120 },
+ { id: 'sh2', name: '존 왓슨', role: '군의관 출신 · 기록 담당', memo: '홈즈의 유일한 단짝이자 모든 사건의 서술자.', exited: false, exitReason: '', color: '#3B82F6', colors: ['#3B82F6'], avatar: '', x: 140, y: 360 },
+ { id: 'sh3', name: '레스트레이드', role: '스코틀랜드 야드 경감', memo: '홈즈를 견제하면서도 난제마다 결국 도움을 청함.', exited: false, exitReason: '', color: '#64748B', colors: ['#64748B'], avatar: '', x: 520, y: 120 },
+ { id: 'sh4', name: '허드슨 부인', role: '베이커가 221B 집주인', memo: '홈즈의 기행에도 묵묵히 차와 아침을 챙겨줌.', exited: false, exitReason: '', color: '#3B82F6', colors: ['#3B82F6'], avatar: '', x: -210, y: 240 },
+ { id: 'sh5', name: '제퍼슨 호프', role: '마부 · 복수의 추적자', memo: '오래전 비극에 대한 복수를 끝내고 퇴장.', exited: true, exitReason: '체포/퇴장', color: '#E11D48', colors: ['#E11D48'], avatar: '', x: 890, y: 240 }
  ],
  edges: [
- { id: 'pe1', from: 'p1', to: 'p2', label: '의형제', type: 'both', style: 'solid', color: '#10B981' },
- { id: 'pe2', from: 'p1', to: 'p3', label: '의형제', type: 'both', style: 'solid', color: '#10B981' },
- { id: 'pe3', from: 'p4', to: 'p5', label: '절대적 신임', type: 'single', style: 'solid', color: '#3B82F6' },
- { id: 'pe4', from: 'p5', to: 'p4', label: '배신 예정', type: 'single', style: 'dashed', color: '#E11D48' },
- { id: 'pe5', from: 'p6', to: 'p4', label: '연환계 유혹', type: 'single', style: 'dashed', color: '#7C3AED' },
- { id: 'pe6', from: 'p6', to: 'p5', label: '애정', type: 'both', style: 'solid', color: '#EC4899' }
+ { id: 'she1', from: 'sh1', to: 'sh2', label: '절대적 신뢰', type: 'both', style: 'solid', color: '#3B82F6' },
+ { id: 'she2', from: 'sh3', to: 'sh1', label: '수사 자문 의뢰', type: 'single', style: 'solid', color: '#64748B' },
+ { id: 'she3', from: 'sh1', to: 'sh4', label: '든든한 하숙집', type: 'both', style: 'solid', color: '#10B981' },
+ { id: 'she4', from: 'sh1', to: 'sh5', label: '추리 추적', type: 'single', style: 'dashed', color: '#E11D48' }
  ]
  },
  {
- id: 'sample_tk_redcliff',
- title: '삼국지연의 — 적벽대전 편',
- seriesGroup: '삼국지연의',
- author: '나관중',
- factionNames: { '#10B981': '촉한', '#3B82F6': '위나라', '#E11D48': '오나라' },
+ id: 'sample_sherlock_2',
+ title: '셜록 홈즈 — 바스커빌 가문의 개',
+ seriesGroup: '셜록 홈즈',
+ author: '아서 코난 도일',
+ factionNames: { '#3B82F6': '베이커가 221B', '#10B981': '바스커빌 저택', '#E11D48': '황무지 용의자' },
  media: '책',
  status: '감상 중',
- progress: '적벽대전',
- startedAt: '2026-10-20',
+ progress: '바스커빌 가문의 개',
+ startedAt: '2026-10-18',
  finishedAt: '',
  rating: 0,
  review: '',
  logs: [
- { id: 'log_r1', date: '2026.11.01', progress: '', text: '화공 작전 개시, 동남풍이 불기 시작함' },
- { id: 'log_r2', date: '2026.10.22', progress: '', text: '삼고초려 끝에 제갈량 합류 — 손유동맹 성사' }
+ { id: 'log_sh2_1', date: '2026.10.25', progress: '', text: '안개 낀 그림펜 습지에서 야광 사냥개의 정체 확인' },
+ { id: 'log_sh2_2', date: '2026.10.19', progress: '', text: '모티머 박사가 바스커빌 가문의 저주를 들고 찾아옴' }
  ],
  coverStyle: 'lit',
  coverColor: '#2563EB',
  coverBadge: '',
- litMeta: { series: '세계문학전집', vol: '2', subtitle: 'Battle of Red Cliffs', translator: '' },
+ litMeta: { series: '세계문학전집', vol: '2', subtitle: 'The Hound of the Baskervilles', translator: '' },
  coverImage: '',
- memo: '도원결의 편에서 작품 복제(퇴장 인물 제외) 후 제갈량·조조·손권·주유를 합류시킨 2부 구성 예시.',
+ memo: '1권에서 퇴장 인물을 제외하고 복제해, 저택 상속인과 황무지 용의자를 새로 엮은 2권 구성 예시.',
  updatedAt: Date.now() - 2000,
  nodes: [
- { id: 'r1', name: '유비', role: '촉한 군주', memo: '형주에서 피신 후 손권과 연합 전선 구축.', exited: false, exitReason: '', color: '#10B981', colors: ['#10B981'], avatar: '', x: 30, y: 120 },
- { id: 'r2', name: '관우', role: '촉한 오호대장군', memo: '화용도에서 과거 은혜 때문에 조조를 놓아줌.', exited: false, exitReason: '', color: '#10B981', colors: ['#10B981'], avatar: '', x: 30, y: 380 },
- { id: 'r3', name: '제갈량', role: '촉한 군사 · 와룡선생', memo: '설전으로 오나라 신하들을 설득하고 동남풍을 소환.', exited: false, exitReason: '', color: '#10B981', colors: ['#10B981'], avatar: '', x: 410, y: 270 },
- { id: 'r4', name: '조조', role: '위 승상 · 80만 대군', memo: '천하 통일 직전, 연환계와 화공에 대패.', exited: false, exitReason: '', color: '#3B82F6', colors: ['#3B82F6'], avatar: '', x: 410, y: 10 },
- { id: 'r5', name: '손권', role: '강동 오나라 군주', memo: '항복파를 물리치고 책상을 베며 항전 결의.', exited: false, exitReason: '', color: '#E11D48', colors: ['#E11D48'], avatar: '', x: 790, y: 120 },
- { id: 'r6', name: '주유', role: '오나라 대도독 · 미주랑', memo: '적벽 화공의 총지휘관. 제갈량을 극도로 경계.', exited: false, exitReason: '', color: '#E11D48', colors: ['#E11D48'], avatar: '', x: 790, y: 380 }
+ { id: 'sb1', name: '셜록 홈즈', role: '자문 탐정 · 베이커가 221B', memo: '런던에서 비밀리에 내려와 황무지를 감시.', exited: false, exitReason: '', color: '#3B82F6', colors: ['#3B82F6'], avatar: '', x: 60, y: 120 },
+ { id: 'sb2', name: '존 왓슨', role: '현장 보호 · 보고서 담당', memo: '헨리 경을 호위하며 황무지 상황을 편지로 보고.', exited: false, exitReason: '', color: '#3B82F6', colors: ['#3B82F6'], avatar: '', x: 60, y: 360 },
+ { id: 'sb3', name: '헨리 바스커빌', role: '바스커빌 가문 새 상속인', memo: '캐나다에서 귀국한 직후 신비한 경고장을 받음.', exited: false, exitReason: '', color: '#10B981', colors: ['#10B981'], avatar: '', x: 430, y: 120 },
+ { id: 'sb4', name: '모티머 박사', role: '시골 의사 · 사건 의뢰인', memo: '전설의 문서와 현장의 발자국을 홈즈에게 전달.', exited: false, exitReason: '', color: '#10B981', colors: ['#10B981'], avatar: '', x: 430, y: 360 },
+ { id: 'sb5', name: '잭 스테이플턴', role: '박물학자 · 유력 용의자', memo: '그림펜 습지의 비밀을 아는 미스터리한 이웃.', exited: false, exitReason: '', color: '#E11D48', colors: ['#E11D48'], avatar: '', x: 800, y: 240 }
  ],
  edges: [
- { id: 're1', from: 'r1', to: 'r3', label: '어수지교', type: 'both', style: 'solid', color: '#10B981' },
- { id: 're2', from: 'r1', to: 'r5', label: '손유동맹', type: 'both', style: 'dashed', color: '#10B981' },
- { id: 're3', from: 'r4', to: 'r2', label: '인재 욕심', type: 'single', style: 'solid', color: '#3B82F6' },
- { id: 're4', from: 'r2', to: 'r4', label: '은혜만 갚고 복귀', type: 'single', style: 'dashed', color: '#10B981' },
- { id: 're5', from: 'r6', to: 'r3', label: '천재에 대한 질투', type: 'single', style: 'solid', color: '#E11D48' },
- { id: 're6', from: 'r5', to: 'r6', label: '절대적 신임', type: 'both', style: 'solid', color: '#E11D48' }
+ { id: 'sbe1', from: 'sb1', to: 'sb2', label: '비밀 공조', type: 'both', style: 'solid', color: '#3B82F6' },
+ { id: 'sbe2', from: 'sb4', to: 'sb1', label: '사건 의뢰', type: 'single', style: 'solid', color: '#10B981' },
+ { id: 'sbe3', from: 'sb2', to: 'sb3', label: '신변 보호', type: 'single', style: 'solid', color: '#10B981' },
+ { id: 'sbe4', from: 'sb5', to: 'sb3', label: '은밀한 위협', type: 'single', style: 'dashed', color: '#E11D48' },
+ { id: 'sbe5', from: 'sb1', to: 'sb5', label: '정체 간파', type: 'single', style: 'dashed', color: '#E11D48' }
  ]
  },
  {
@@ -7134,7 +7129,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
  <div class="flex-1 min-w-0">
  <label class="block text-[10px] font-semibold mb-0.5" style="color: var(--text-muted);">옮긴이 <span class="opacity-60">(선택)</span></label>
- <input id="wf-lit-translator" type="text" maxlength="40" value="${escapeHtml(litMeta.translator)}" placeholder="이윤기 옮김"
+ <input id="wf-lit-translator" type="text" maxlength="40" value="${escapeHtml(litMeta.translator)}" placeholder="옮긴이"
  class="w-full min-w-0 h-8 px-2 rounded-lg text-[11.5px] border focus:outline-none"
  style="background: var(--bg-elevated); border-color: var(--border-hairline); color: var(--text-primary);" />
  </div>
@@ -8654,10 +8649,19 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  ? (source.logs || []).map((l, idx) => ({ ...JSON.parse(JSON.stringify(l)), id: `log_${nowTs}_${idx}` }))
  : [];
 
+ const autoGroupName = sanitizeSeriesGroup(source.seriesGroup)
+ || sanitizeSeriesGroup(source.title.replace(/\s*\d+\s*(권|부|편|화|장|기)$/, '').replace(/\s*—.*$/, ''))
+ || sanitizeSeriesGroup(source.title);
+ const prevSourceGroup = source.seriesGroup || '';
+ if (!sanitizeSeriesGroup(source.seriesGroup) && autoGroupName) {
+ source.seriesGroup = autoGroupName;
+ source.updatedAt = nowTs;
+ }
+
  const clonedWork = {
  id: draftClonedWorkId,
  title: newTitle,
- seriesGroup: sanitizeSeriesGroup(source.seriesGroup) || sanitizeSeriesGroup(source.title.replace(/\s*\d+\s*(권|부|편|화|장|기)$/, '').replace(/\s*—.*$/, '')),
+ seriesGroup: autoGroupName,
  author: source.author || '',
  media: source.media,
  status: '감상 중',
@@ -8688,6 +8692,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const savedOk = await persistData({ forceFull: true });
  if (!savedOk) {
  appData.works = appData.works.filter(w => w.id !== draftClonedWorkId);
+ source.seriesGroup = prevSourceGroup;
  return;
  }
  isDuplicating = false;
@@ -8708,10 +8713,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  };
 
- setTimeout(() => {
- const inp = document.getElementById('dw-title');
- if (inp) { inp.focus(); inp.select(); }
- }, 80);
+ // iOS Safari에서 바텀시트 상승 애니메이션 중 자동 select() 시 선택 영역이 떠 있는 버그 방지
  }
 
  /* ----- B. 인물 추가 / 수정 모달 ----- */
@@ -14497,11 +14499,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  17. 오프라인 실행 · 선택형 PWA 서비스 워커 · 오리진 안내 (LL-39, LL-44)
  ========================================================================= */
  const AppOfflineManager = {
- APP_VERSION: 'r31-20261224',
- RELEASE_ID: 'r31-20261224',
- MANIFEST_PATH: './manifest.r31-20261224.json',
+ APP_VERSION: 'r32-20261224',
+ RELEASE_ID: 'r32-20261224',
+ MANIFEST_PATH: './manifest.r32-20261224.json',
  SHELL_CACHE_PREFIX: 'lorelink-shell-',
- SHELL_CACHE_NAME: 'lorelink-shell-r31-20261224',
+ SHELL_CACHE_NAME: 'lorelink-shell-r32-20261224',
  online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
  swStatus: 'single-file', // 'single-file' | 'registering' | 'active' | 'update-ready' | 'not-ready' | 'unsupported'
  swRegistration: null,
