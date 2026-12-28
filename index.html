@@ -9,7 +9,7 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
  <meta name="apple-mobile-web-app-title" content="LoreLink" />
- <meta name="lorelink-release" content="r38-20261228" />
+ <meta name="lorelink-release" content="r39-20261228" />
  <title>LoreLink — 나만의 서재 & 인물관계도</title>
  <meta name="description" content="책·게임·만화·기타 작품의 인물관계도와 감상 기록을 정리하는 나만의 서재 웹앱" />
  <meta property="og:type" content="website" />
@@ -14511,11 +14511,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  17. 오프라인 실행 · 선택형 PWA 서비스 워커 · 오리진 안내 (LL-39, LL-44)
  ========================================================================= */
  const AppOfflineManager = {
- APP_VERSION: 'r38-20261228',
- RELEASE_ID: 'r38-20261228',
- MANIFEST_PATH: './manifest.r38-20261228.json',
+ APP_VERSION: 'r39-20261228',
+ RELEASE_ID: 'r39-20261228',
+ MANIFEST_PATH: './manifest.r39-20261228.json',
  SHELL_CACHE_PREFIX: 'lorelink-shell-',
- SHELL_CACHE_NAME: 'lorelink-shell-r38-20261228',
+ SHELL_CACHE_NAME: 'lorelink-shell-r39-20261228',
  online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
  swStatus: 'single-file', // 'single-file' | 'registering' | 'active' | 'update-ready' | 'not-ready' | 'unsupported'
  swRegistration: null,
@@ -14947,32 +14947,56 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const vw = window.innerWidth || 390;
  const isNarrow = vw < 640;
 
- // 화면 상·하·좌·우 테두리에 고르게 분포하도록 층화 구역 슬롯 정의
- const slots = isNarrow ? [
- { rx: [0.06, 0.24], ry: [0.07, 0.16] },
- { rx: [0.42, 0.58], ry: [0.06, 0.14] },
- { rx: [0.76, 0.94], ry: [0.07, 0.16] },
- { rx: [-0.03, 0.08], ry: [0.34, 0.64] },
- { rx: [0.92, 1.03], ry: [0.34, 0.64] },
- { rx: [0.06, 0.25], ry: [0.84, 0.93] },
- { rx: [0.42, 0.58], ry: [0.86, 0.94] },
- { rx: [0.75, 0.94], ry: [0.84, 0.93] },
- { rx: [0.22, 0.78], ry: [0.38, 0.62], subtle: true }
+ // 1) 화면 테두리(일부 경계 걸침) 노드 슬롯
+ const innerSlots = isNarrow ? [
+ { rx: [0.02, 0.22], ry: [0.06, 0.16] },
+ { rx: [0.40, 0.60], ry: [0.04, 0.14] },
+ { rx: [0.78, 0.98], ry: [0.06, 0.16] },
+ { rx: [-0.06, 0.05], ry: [0.30, 0.46] },
+ { rx: [-0.05, 0.06], ry: [0.56, 0.72] },
+ { rx: [0.95, 1.06], ry: [0.30, 0.46] },
+ { rx: [0.94, 1.05], ry: [0.56, 0.72] },
+ { rx: [0.02, 0.22], ry: [0.84, 0.94] },
+ { rx: [0.40, 0.60], ry: [0.86, 0.96] },
+ { rx: [0.78, 0.98], ry: [0.84, 0.94] },
+ { rx: [0.24, 0.76], ry: [0.38, 0.62], subtle: true }
  ] : [
- { rx: [0.08, 0.24], ry: [0.10, 0.20] },
- { rx: [0.42, 0.58], ry: [0.08, 0.16] },
- { rx: [0.76, 0.92], ry: [0.10, 0.20] },
- { rx: [0.06, 0.20], ry: [0.36, 0.48] },
- { rx: [0.07, 0.22], ry: [0.56, 0.68] },
- { rx: [0.80, 0.94], ry: [0.36, 0.48] },
- { rx: [0.78, 0.93], ry: [0.56, 0.68] },
- { rx: [0.10, 0.26], ry: [0.82, 0.91] },
- { rx: [0.42, 0.58], ry: [0.84, 0.92] },
- { rx: [0.74, 0.90], ry: [0.82, 0.91] },
+ { rx: [0.04, 0.22], ry: [0.08, 0.19] },
+ { rx: [0.40, 0.60], ry: [0.06, 0.16] },
+ { rx: [0.78, 0.96], ry: [0.08, 0.19] },
+ { rx: [0.02, 0.18], ry: [0.34, 0.47] },
+ { rx: [0.03, 0.19], ry: [0.55, 0.69] },
+ { rx: [0.82, 0.98], ry: [0.34, 0.47] },
+ { rx: [0.81, 0.97], ry: [0.55, 0.69] },
+ { rx: [0.05, 0.23], ry: [0.82, 0.92] },
+ { rx: [0.40, 0.60], ry: [0.84, 0.94] },
+ { rx: [0.77, 0.95], ry: [0.82, 0.92] },
  { rx: [0.36, 0.64], ry: [0.40, 0.60], subtle: true }
  ];
 
- const specs = slots.map((sl, idx) => {
+ // 2) 화면 바깥으로 뻗어나가는 외곽(블리드) 노드 슬롯 (관계선·빛 흐름이 화면 밖으로 자연스럽게 이어짐)
+ const outerSlots = isNarrow ? [
+ { rx: [0.16, 0.36], ry: [-0.09, -0.02], outer: true },
+ { rx: [0.64, 0.84], ry: [-0.09, -0.02], outer: true },
+ { rx: [-0.20, -0.10], ry: [0.16, 0.30], outer: true },
+ { rx: [-0.20, -0.10], ry: [0.70, 0.84], outer: true },
+ { rx: [1.10, 1.20], ry: [0.16, 0.30], outer: true },
+ { rx: [1.10, 1.20], ry: [0.70, 0.84], outer: true },
+ { rx: [0.16, 0.36], ry: [1.02, 1.09], outer: true },
+ { rx: [0.64, 0.84], ry: [1.02, 1.09], outer: true }
+ ] : [
+ { rx: [0.18, 0.36], ry: [-0.09, -0.02], outer: true },
+ { rx: [0.64, 0.82], ry: [-0.09, -0.02], outer: true },
+ { rx: [-0.12, -0.04], ry: [0.18, 0.34], outer: true },
+ { rx: [-0.12, -0.04], ry: [0.66, 0.82], outer: true },
+ { rx: [1.04, 1.12], ry: [0.18, 0.34], outer: true },
+ { rx: [1.04, 1.12], ry: [0.66, 0.82], outer: true },
+ { rx: [0.18, 0.36], ry: [1.02, 1.09], outer: true },
+ { rx: [0.64, 0.82], ry: [1.02, 1.09], outer: true }
+ ];
+
+ const allSlots = [...innerSlots, ...outerSlots];
+ const specs = allSlots.map((sl, idx) => {
  const c1 = this.pick(this.palette);
  const c2 = Math.random() < 0.35 ? this.pick(this.palette.filter(c => c !== c1)) : null;
  return {
@@ -14980,6 +15004,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  rx: this.rand(sl.rx[0], sl.rx[1]),
  ry: this.rand(sl.ry[0], sl.ry[1]),
  subtle: Boolean(sl.subtle),
+ outer: Boolean(sl.outer),
  colors: c2 ? [c1, c2] : [c1],
  skel1: Math.round(this.rand(58, 86)),
  skel2: Math.round(this.rand(36, 62)),
@@ -14994,12 +15019,13 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  };
  });
 
- // 테두리 노드 간 겹침 방지를 위한 경량 반발 패스
+ // 내부 테두리 노드끼리만 겹침 방지 반발 패스 (외곽 블리드 노드는 화면 바깥 위치 유지)
+ const innerNodes = specs.filter(n => !n.outer);
  for (let iter = 0; iter < 12; iter++) {
- for (let i = 0; i < specs.length; i++) {
- for (let j = i + 1; j < specs.length; j++) {
- const a = specs[i];
- const b = specs[j];
+ for (let i = 0; i < innerNodes.length; i++) {
+ for (let j = i + 1; j < innerNodes.length; j++) {
+ const a = innerNodes[i];
+ const b = innerNodes[j];
  const dx = b.rx - a.rx;
  const dy = b.ry - a.ry;
  const dist = Math.hypot(dx, dy) || 0.001;
@@ -15017,7 +15043,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  }
 
- // 각 노드를 가까운 2~3개 이웃 노드와 자연스럽게 연결 (중앙 로그인 카드로 향하지 않음)
+ // 각 노드를 가까운 이웃과 자연스럽게 연결 (내부-내부 + 내부-외곽 화면 밖 연결)
  const edgeSet = new Set();
  const edgeSpecs = [];
  const addEdge = (a, b) => {
@@ -15038,14 +15064,26 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  });
  };
 
- specs.forEach((n) => {
- const neighbors = specs
+ innerNodes.forEach((n) => {
+ const neighbors = innerNodes
  .filter(o => o.id !== n.id)
  .map(o => ({ o, d: Math.hypot(o.rx - n.rx, o.ry - n.ry) }))
  .sort((x, y) => x.d - y.d);
  const count = Math.random() < 0.55 ? 2 : 3;
  for (let k = 0; k < Math.min(count, neighbors.length); k++) {
- if (neighbors[k].d < 0.68) addEdge(n, neighbors[k].o);
+ if (neighbors[k].d < 0.65) addEdge(n, neighbors[k].o);
+ }
+ });
+
+ const outerNodes = specs.filter(n => n.outer);
+ outerNodes.forEach((on) => {
+ const nearInner = innerNodes
+ .filter(inNode => !inNode.subtle)
+ .map(inNode => ({ o: inNode, d: Math.hypot(inNode.rx - on.rx, inNode.ry - on.ry) }))
+ .sort((x, y) => x.d - y.d);
+ const count = Math.random() < 0.65 ? 1 : 2;
+ for (let k = 0; k < Math.min(count, nearInner.length); k++) {
+ if (nearInner[k].d < 0.55) addEdge(on, nearInner[k].o);
  }
  });
 
