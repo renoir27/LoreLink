@@ -9,7 +9,7 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
  <meta name="apple-mobile-web-app-title" content="LoreLink" />
- <meta name="lorelink-release" content="r36-20261228" />
+ <meta name="lorelink-release" content="r38-20261228" />
  <title>LoreLink — 나만의 서재 & 인물관계도</title>
  <meta name="description" content="책·게임·만화·기타 작품의 인물관계도와 감상 기록을 정리하는 나만의 서재 웹앱" />
  <meta property="og:type" content="website" />
@@ -66,7 +66,6 @@ img, video { max-width: 100%; height: auto; }
 .relative { position: relative; }
 .sticky { position: sticky; }
 .inset-0 { inset: 0px; }
-.inset-x-0 { left: 0px; right: 0px; }
 .-bottom-0\.5 { bottom: -0.125rem; }
 .-bottom-1 { bottom: -0.25rem; }
 .-left-1 { left: -0.25rem; }
@@ -76,7 +75,6 @@ img, video { max-width: 100%; height: auto; }
 .bottom-0 { bottom: 0px; }
 .bottom-20 { bottom: 5rem; }
 .bottom-24 { bottom: 6rem; }
-.bottom-4 { bottom: 1rem; }
 .left-0 { left: 0px; }
 .left-1\/2 { left: 50%; }
 .left-3 { left: 0.75rem; }
@@ -87,9 +85,7 @@ img, video { max-width: 100%; height: auto; }
 .top-0 { top: 0px; }
 .top-1\.5 { top: 0.375rem; }
 .top-1\/2 { top: 50%; }
-.top-16 { top: 4rem; }
 .top-2 { top: 0.5rem; }
-.top-3 { top: 0.75rem; }
 .top-\[7px\] { top: 7px; }
 .top-\[calc\(100\%\+7px\)\] { top: calc(100% + 7px); }
 .z-0 { z-index: 0; }
@@ -123,7 +119,6 @@ img, video { max-width: 100%; height: auto; }
 .gap-2 { gap: 0.5rem; }
 .gap-2\.5 { gap: 0.625rem; }
 .gap-3 { gap: 0.75rem; }
-.gap-3\.5 { gap: 0.875rem; }
 .gap-4 { gap: 1rem; }
 .gap-6 { gap: 1.5rem; }
 .overflow-hidden { overflow: hidden; }
@@ -142,11 +137,9 @@ img, video { max-width: 100%; height: auto; }
 .p-4 { padding: 1rem; }
 .p-6 { padding: 1.5rem; }
 .p-9 { padding: 2.25rem; }
-.-my-1\.5 { margin-top: -0.375rem; margin-bottom: -0.375rem; }
 .mx-auto { margin-left: auto; margin-right: auto; }
 .my-0\.5 { margin-top: 0.125rem; margin-bottom: 0.125rem; }
 .my-4 { margin-top: 1rem; margin-bottom: 1rem; }
-.my-auto { margin-top: auto; margin-bottom: auto; }
 .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
 .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
 .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
@@ -175,7 +168,6 @@ img, video { max-width: 100%; height: auto; }
 .mb-3\.5 { margin-bottom: 0.875rem; }
 .mb-4 { margin-bottom: 1rem; }
 .mb-5 { margin-bottom: 1.25rem; }
-.mb-6 { margin-bottom: 1.5rem; }
 .ml-0\.5 { margin-left: 0.125rem; }
 .mt-0\.5 { margin-top: 0.125rem; }
 .mt-1 { margin-top: 0.25rem; }
@@ -188,37 +180,29 @@ img, video { max-width: 100%; height: auto; }
 .mt-6 { margin-top: 1.5rem; }
 .mt-\[2px\] { margin-top: 2px; }
 .mt-auto { margin-top: auto; }
-.pb-0\.5 { padding-bottom: 0.125rem; }
 .pb-1 { padding-bottom: 0.25rem; }
 .pb-1\.5 { padding-bottom: 0.375rem; }
 .pb-10 { padding-bottom: 2.5rem; }
 .pb-2 { padding-bottom: 0.5rem; }
 .pb-5 { padding-bottom: 1.25rem; }
 .pb-6 { padding-bottom: 1.5rem; }
-.pb-\[env\(safe-area-inset-bottom\,0px\)\] { padding-bottom: env(safe-area-inset-bottom,0px); }
 .pl-0\.5 { padding-left: 0.125rem; }
 .pl-1\.5 { padding-left: 0.375rem; }
 .pl-2 { padding-left: 0.5rem; }
 .pl-2\.5 { padding-left: 0.625rem; }
 .pl-3 { padding-left: 0.75rem; }
-.pl-3\.5 { padding-left: 0.875rem; }
 .pl-4 { padding-left: 1rem; }
-.pl-5 { padding-left: 1.25rem; }
 .pr-0\.5 { padding-right: 0.125rem; }
 .pr-1 { padding-right: 0.25rem; }
 .pr-1\.5 { padding-right: 0.375rem; }
 .pr-2 { padding-right: 0.5rem; }
 .pt-0\.5 { padding-top: 0.125rem; }
 .pt-1 { padding-top: 0.25rem; }
-.pt-12 { padding-top: 3rem; }
 .pt-2 { padding-top: 0.5rem; }
 .pt-3 { padding-top: 0.75rem; }
 .pt-3\.5 { padding-top: 0.875rem; }
 .pt-4 { padding-top: 1rem; }
-.aspect-\[0\.68\/1\] { aspect-ratio: 0.68/1; }
-.aspect-\[0\.69\/1\] { aspect-ratio: 0.69/1; }
 .aspect-\[0\.70\/1\] { aspect-ratio: 0.70/1; }
-.aspect-\[0\.74\/1\] { aspect-ratio: 0.74/1; }
 .h-1 { height: 0.25rem; }
 .h-1\.5 { height: 0.375rem; }
 .h-10 { height: 2.5rem; }
@@ -229,7 +213,6 @@ img, video { max-width: 100%; height: auto; }
 .h-2 { height: 0.5rem; }
 .h-2\.5 { height: 0.625rem; }
 .h-20 { height: 5rem; }
-.h-24 { height: 6rem; }
 .h-3 { height: 0.75rem; }
 .h-3\.5 { height: 0.875rem; }
 .h-4 { height: 1rem; }
@@ -238,16 +221,11 @@ img, video { max-width: 100%; height: auto; }
 .h-7 { height: 1.75rem; }
 .h-8 { height: 2rem; }
 .h-9 { height: 2.25rem; }
-.h-\[12px\] { height: 12px; }
-.h-\[13px\] { height: 13px; }
-.h-\[14px\] { height: 14px; }
 .h-\[1px\] { height: 1px; }
 .h-\[2\.5px\] { height: 2.5px; }
-.h-\[68px\] { height: 68px; }
 .h-\[6px\] { height: 6px; }
 .h-\[72px\] { height: 72px; }
 .h-\[7px\] { height: 7px; }
-.h-\[94px\] { height: 94px; }
 .h-\[calc\(100dvh-225px\)\] { height: calc(100dvh - 225px); }
 .h-full { height: 100%; }
 .h-px { height: 1px; }
@@ -271,7 +249,6 @@ img, video { max-width: 100%; height: auto; }
 .w-\[192px\] { width: 192px; }
 .w-\[224px\] { width: 224px; }
 .w-\[50px\] { width: 50px; }
-.w-\[64px\] { width: 64px; }
 .w-\[7px\] { width: 7px; }
 .w-\[84vw\] { width: 84vw; }
 .w-full { width: 100%; }
@@ -280,7 +257,6 @@ img, video { max-width: 100%; height: auto; }
 .min-h-\[100dvh\] { min-height: 100dvh; }
 .min-h-\[140px\] { min-height: 140px; }
 .min-h-\[36px\] { min-height: 36px; }
-.min-h-\[38px\] { min-height: 38px; }
 .min-h-\[410px\] { min-height: 410px; }
 .min-h-\[420px\] { min-height: 420px; }
 .min-h-full { min-height: 100%; }
@@ -334,15 +310,12 @@ img, video { max-width: 100%; height: auto; }
 .text-\[17px\] { font-size: 17px; }
 .text-\[18px\] { font-size: 18px; }
 .text-\[22px\] { font-size: 22px; }
-.text-\[6\.5px\] { font-size: 6.5px; }
-.text-\[7px\] { font-size: 7px; }
 .text-\[8\.5px\] { font-size: 8.5px; }
 .text-\[9\.5px\] { font-size: 9.5px; }
 .text-\[9px\] { font-size: 9px; }
 .text-center { text-align: center; }
 .text-left { text-align: left; }
 .text-right { text-align: right; }
-.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
 .text-xs { font-size: 0.75rem; line-height: 1rem; }
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .underline { text-decoration-line: underline; }
@@ -358,11 +331,9 @@ img, video { max-width: 100%; height: auto; }
 .tracking-\[-0\.03em\] { letter-spacing: -0.03em; }
 .tracking-\[0\.15em\] { letter-spacing: 0.15em; }
 .tracking-\[0\.16em\] { letter-spacing: 0.16em; }
-.tracking-\[0\.22em\] { letter-spacing: 0.22em; }
 .tracking-tight { letter-spacing: -0.025em; }
 .tracking-wider { letter-spacing: 0.05em; }
 .line-clamp-2 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.line-clamp-3 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .accent-white { accent-color: #ffffff; }
 .cursor-grab { cursor: grab; }
 .cursor-pointer { cursor: pointer; }
@@ -390,15 +361,12 @@ img, video { max-width: 100%; height: auto; }
 .rounded-lg { border-radius: 0.5rem; }
 .rounded-md { border-radius: 0.375rem; }
 .rounded-xl { border-radius: 0.75rem; }
-.rounded-t-\[15px\] { border-top-left-radius: 15px; border-top-right-radius: 15px; }
 .rounded-t-\[28px\] { border-top-left-radius: 28px; border-top-right-radius: 28px; }
 .bg-amber-500\/10 { background-color: rgb(245 158 11 / 0.1); }
 .bg-black { background-color: rgb(0 0 0); }
 .bg-black\/25 { background-color: rgb(0 0 0 / 0.25); }
 .bg-black\/35 { background-color: rgb(0 0 0 / 0.35); }
-.bg-black\/45 { background-color: rgb(0 0 0 / 0.45); }
 .bg-black\/50 { background-color: rgb(0 0 0 / 0.5); }
-.bg-black\/55 { background-color: rgb(0 0 0 / 0.55); }
 .bg-black\/90 { background-color: rgb(0 0 0 / 0.9); }
 .bg-emerald-500 { background-color: rgb(16 185 129); }
 .bg-emerald-600 { background-color: rgb(5 150 105); }
@@ -410,15 +378,11 @@ img, video { max-width: 100%; height: auto; }
 .bg-white\/10 { background-color: rgb(255 255 255 / 0.1); }
 .bg-white\/12 { background-color: rgb(255 255 255 / 0.12); }
 .bg-white\/15 { background-color: rgb(255 255 255 / 0.15); }
-.bg-white\/50 { background-color: rgb(255 255 255 / 0.5); }
-.bg-white\/55 { background-color: rgb(255 255 255 / 0.55); }
 .border-amber-500\/40 { border-color: rgb(245 158 11 / 0.4); }
 .border-black\/10 { border-color: rgb(0 0 0 / 0.1); }
 .border-black\/15 { border-color: rgb(0 0 0 / 0.15); }
 .border-rose-500\/30 { border-color: rgb(244 63 94 / 0.3); }
-.border-slate-900\/15 { border-color: rgb(15 23 42 / 0.15); }
 .border-white { border-color: rgb(255 255 255); }
-.border-white\/15 { border-color: rgb(255 255 255 / 0.15); }
 .border-white\/25 { border-color: rgb(255 255 255 / 0.25); }
 .border-white\/30 { border-color: rgb(255 255 255 / 0.3); }
 .border-white\/70 { border-color: rgb(255 255 255 / 0.7); }
@@ -427,7 +391,6 @@ img, video { max-width: 100%; height: auto; }
 .text-amber-600 { color: rgb(217 119 6); }
 .text-emerald-500 { color: rgb(16 185 129); }
 .text-rose-500 { color: rgb(244 63 94); }
-.text-rose-600 { color: rgb(225 29 72); }
 .text-slate-900 { color: rgb(15 23 42); }
 .text-white { color: rgb(255 255 255); }
 .text-white\/55 { color: rgb(255 255 255 / 0.55); }
@@ -451,7 +414,6 @@ img, video { max-width: 100%; height: auto; }
 .opacity-70 { opacity: 0.7; }
 .opacity-75 { opacity: 0.75; }
 .opacity-85 { opacity: 0.85; }
-.opacity-90 { opacity: 0.9; }
 .shadow-2xl { --tw-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25); box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow); }
 .shadow-lg { --tw-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow); }
 .shadow-md { --tw-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow); }
@@ -464,7 +426,6 @@ img, video { max-width: 100%; height: auto; }
 .ring-emerald-500\/35 { --tw-ring-color: rgb(16 185 129 / 0.35); }
 .ring-offset-2 { --tw-ring-offset-width: 2px; }
 .ring-slate-500 { --tw-ring-color: rgb(100 116 139); }
-.backdrop-blur-\[2px\] { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
 .backdrop-blur-\[3px\] { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 .backdrop-blur-md { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .backdrop-blur-xl { -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
@@ -479,7 +440,6 @@ img, video { max-width: 100%; height: auto; }
 .transition-all { transition-property: all; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
 .transition-colors { transition-property: color, background-color, border-color, text-decoration-color, fill, stroke; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
 .transition-opacity { transition-property: opacity; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
-.transition-shadow { transition-property: box-shadow; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
 .transition-transform { transition-property: transform; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
 .duration-200 { transition-duration: 200ms; }
 .space-y-1 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.25rem; }
@@ -499,10 +459,8 @@ img, video { max-width: 100%; height: auto; }
 .hover\:bg-white\/15:hover { background-color: rgb(255 255 255 / 0.15); }
 .hover\:bg-white\/20:hover { background-color: rgb(255 255 255 / 0.2); }
 .hover\:bg-white\/22:hover { background-color: rgb(255 255 255 / 0.22); }
-.active\:opacity-65:active { opacity: 0.65; }
 .group:hover .group-hover\:opacity-100 { opacity: 1; }
 .hover\:opacity-100:hover { opacity: 1; }
-.hover\:opacity-90:hover { opacity: 0.9; }
 .hover\:shadow-md:hover { --tw-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow); }
 .active\:scale-90:active { --tw-scale-x: 0.9; --tw-scale-y: 0.9; transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y)); }
 .active\:scale-95:active { --tw-scale-x: 0.95; --tw-scale-y: 0.95; transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y)); }
@@ -521,7 +479,6 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
   .sm\:gap-6 { gap: 1.5rem; }
   .sm\:p-4 { padding: 1rem; }
   .sm\:px-10 { padding-left: 2.5rem; padding-right: 2.5rem; }
-  .sm\:pt-20 { padding-top: 5rem; }
   .sm\:h-10 { height: 2.5rem; }
   .sm\:w-10 { width: 2.5rem; }
   .sm\:w-72 { width: 18rem; }
@@ -560,7 +517,6 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 .rounded-bl-\[2px\] { border-bottom-left-radius: 2px; }
 .rounded-br-\[2px\] { border-bottom-right-radius: 2px; }
 .bg-white\/25 { background-color: rgb(255 255 255 / 0.25); }
-.opacity-65 { opacity: 0.65; }
 .shadow { --tw-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1); box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow); }
  </style>
  <style>
@@ -1026,18 +982,17 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  position: absolute;
  top: 0;
  left: 0;
- width: 122px;
- border-radius: 14px;
+ border-radius: 15px;
  overflow: hidden;
  border: 1px solid var(--border-strong);
- background: color-mix(in srgb, var(--bg-elevated) 84%, transparent);
- box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.28);
- opacity: 0.62;
+ background: color-mix(in srgb, var(--bg-elevated) 86%, transparent);
+ box-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.26);
+ opacity: 0.68;
  will-change: transform;
  }
  html.dark .auth-bg-node {
- opacity: 0.56;
- box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.72);
+ opacity: 0.62;
+ box-shadow: 0 16px 32px -14px rgba(0, 0, 0, 0.72);
  }
  .auth-bg-node-bar {
  height: 5px;
@@ -1054,10 +1009,18 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  width: 22px;
  height: 22px;
  border-radius: 9999px;
- shrink: 0;
  flex-shrink: 0;
  background: var(--bg-muted);
  border: 1px solid var(--border-hairline);
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ }
+ .auth-bg-node-dot-in {
+ width: 7px;
+ height: 7px;
+ border-radius: 9999px;
+ opacity: 0.7;
  }
  .auth-bg-node-lines {
  flex: 1;
@@ -1068,15 +1031,13 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  .auth-bg-skel-1 {
  height: 7px;
- width: 78%;
  border-radius: 9999px;
  background: color-mix(in srgb, var(--text-primary) 22%, transparent);
  }
  .auth-bg-skel-2 {
  height: 5px;
- width: 54%;
  border-radius: 9999px;
- background: color-mix(in srgb, var(--text-muted) 32%, transparent);
+ background: color-mix(in srgb, var(--text-muted) 34%, transparent);
  }
  .auth-gate-card {
  position: relative;
@@ -1685,7 +1646,6 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  bookshelf: (s = 20) => svgIcon('<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>', s),
  search: (s = 20) => svgIcon('<circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/>', s),
  plus: (s = 20) => svgIcon('<path d="M12 5v14"/><path d="M5 12h14"/>', s),
- minus: (s = 16) => svgIcon('<path d="M5 12h14"/>', s),
  settings: (s = 18) => svgIcon('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>', s),
  sun: (s = 18) => svgIcon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>', s),
  moon: (s = 18) => svgIcon('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>', s),
@@ -1716,7 +1676,6 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  user: (s = 18) => svgIcon('<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', s),
  image: (s = 14) => svgIcon('<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>', s),
  tag: (s = 13) => svgIcon('<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>', s),
- bookmark: (s = 12) => svgIcon('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>', s),
  star: (s = 14) => svgIcon('<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>', s),
  starFill: (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
  help: (s = 14) => svgIcon('<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>', s),
@@ -2980,6 +2939,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  unsubs: [],
  realtimeTimer: null,
  remoteStateCache: { settings: null, worksMap: new Map(), trashMap: new Map(), initialized: false },
+ pendingRemoteSyncUid: null,
  isWritingCount: 0,
  activeUid: null,
 
@@ -3204,7 +3164,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  storageState.lastError = null;
  storageState.lastSavedAt = Date.now();
  storageState.lastSavedLabel = formatNowTime();
- this.startRealtimeSync(uid);
+ if (this.getUid() === uid) this.startRealtimeSync(uid);
  return fresh;
  }
 
@@ -3213,7 +3173,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const loaded = check.valid ? check.normalized : assembled;
 
  const purgedCount = await this.purgeExpiredTrashIfNeeded(loaded, uid);
- await ImageStore.ensureImagesLoaded(loaded, uid);
+ if (this.getUid() !== uid) return this.makeEmptySafeData();
  ImageStore.revokeUnusedUrls(loaded);
 
  storageState.revision = typeof settings?._rev === 'number' ? Math.max(0, Math.floor(settings._rev)) : 0;
@@ -3223,7 +3183,17 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  storageState.lastSavedAt = settings?._savedAt || Date.now();
  storageState.lastSavedLabel = settings?._savedAt ? formatNowTime() : '동기화됨';
 
+ if (this.getUid() === uid) {
  this.startRealtimeSync(uid);
+ // H5: 이미지는 첫 화면 표시를 막지 않도록 백그라운드 지연 로딩 후 화면 갱신
+ ImageStore.ensureImagesLoaded(loaded, uid).then((cnt) => {
+ if (cnt > 0 && this.getUid() === uid) {
+ updateSaveStatusUI();
+ if (uiState.screen === 'canvas') renderCanvas();
+ else renderHome();
+ }
+ }).catch(() => {});
+ }
  if (purgedCount > 0) {
  setTimeout(() => showToast(`30일이 지난 휴지통 작품 ${purgedCount}개를 자동 정리했습니다`), 600);
  }
@@ -3313,29 +3283,47 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  this.unsubs.forEach(fn => { try { if (typeof fn === 'function') fn(); } catch (_) {} });
  this.unsubs = [];
  this.remoteStateCache = { settings: null, worksMap: new Map(), trashMap: new Map(), initialized: false };
+ this.pendingRemoteSyncUid = null;
+ },
+
+ flushDeferredRemoteSync() {
+ const uid = this.pendingRemoteSyncUid;
+ if (!uid || this.getUid() !== uid) return;
+ this.pendingRemoteSyncUid = null;
+ this.applyRemoteSnapshot(uid);
  },
 
  async applyRemoteSnapshot(uid) {
  if (this.getUid() !== uid) return;
- if (this.isWritingCount > 0) return;
-
- const remoteSettings = this.remoteStateCache.settings;
- const remoteRev = typeof remoteSettings?._rev === 'number' ? Math.max(0, Math.floor(remoteSettings._rev)) : 0;
- if (remoteSettings && remoteSettings._savedBy === storageState.tabId && remoteRev <= storageState.revision) {
+ if (this.isWritingCount > 0) {
+ this.pendingRemoteSyncUid = uid;
  return;
  }
 
- const hasOpenModal = document.getElementById('modal-overlay')?.classList.contains('open') ||
- document.getElementById('memo-overlay')?.classList.contains('open');
+ const remoteSettings = this.remoteStateCache.settings;
+ const remoteRev = typeof remoteSettings?._rev === 'number' ? Math.max(0, Math.floor(remoteSettings._rev)) : 0;
+ // H4: _rev가 오르지 않은 단순 lastActiveWorkId 병합 등에서는 불필요한 동기화 생략
+ if (remoteRev <= storageState.revision) {
+ return;
+ }
+
+ const hasUnsaved = Boolean(storageState.dirty || AutosaveScheduler.hasPending());
+ const hasOpenModal = Boolean(
+ document.getElementById('modal-overlay')?.classList.contains('open') ||
+ document.getElementById('memo-overlay')?.classList.contains('open')
+ );
  const isInteracting = Boolean(uiState.draggingNodeId || ShelfReorderManager.active);
 
- if (storageState.dirty || AutosaveScheduler.hasPending() || hasOpenModal || isInteracting) {
- if (remoteRev > storageState.revision) {
+ // M1: 미저장 편집이 있을 때만 conflict 표시, 모달/드래그 중이면 보류 후 닫힐 때 자동 반영
+ if (hasUnsaved) {
  storageState.status = 'conflict';
  storageState.lastError = { code: 'CONFLICT', message: '다른 기기 또는 탭에서 최신 변경 사항이 저장되었습니다.' };
  updateSaveStatusUI();
  showToast('다른 기기에서 기록이 변경되었습니다. 저장 전 확인이 필요합니다.', null, { isError: true });
+ return;
  }
+ if (hasOpenModal || isInteracting) {
+ this.pendingRemoteSyncUid = uid;
  return;
  }
 
@@ -3345,10 +3333,36 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const check = validateBackupPayload(assembled, { allowLegacy: true, allowIdbRefs: true, strictTrash: false });
  const nextData = check.valid ? check.normalized : assembled;
 
+ // H3: 이미지 로딩 대기 중 사용자 입력이 들어왔는지 재검사
+ const seqBefore = AutosaveScheduler.mutationSeq;
  await ImageStore.ensureImagesLoaded(nextData, uid);
  if (this.getUid() !== uid) return;
- ImageStore.revokeUnusedUrls(nextData);
 
+ const becameUnsaved = Boolean(
+ AutosaveScheduler.mutationSeq !== seqBefore ||
+ storageState.dirty ||
+ AutosaveScheduler.hasPending()
+ );
+ const becameBusy = Boolean(
+ this.isWritingCount > 0 ||
+ document.getElementById('modal-overlay')?.classList.contains('open') ||
+ document.getElementById('memo-overlay')?.classList.contains('open') ||
+ uiState.draggingNodeId ||
+ ShelfReorderManager.active
+ );
+ if (becameUnsaved) {
+ storageState.status = 'conflict';
+ storageState.lastError = { code: 'CONFLICT', message: '다른 기기 또는 탭에서 최신 변경 사항이 저장되었습니다.' };
+ updateSaveStatusUI();
+ showToast('다른 기기에서 기록이 변경되었습니다. 저장 전 확인이 필요합니다.', null, { isError: true });
+ return;
+ }
+ if (becameBusy) {
+ this.pendingRemoteSyncUid = uid;
+ return;
+ }
+
+ ImageStore.revokeUnusedUrls(nextData);
  appData = nextData;
  storageState.revision = Math.max(storageState.revision, remoteRev);
  storageState.status = 'ready';
@@ -3548,6 +3562,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  async saveFullAsync(data, options = {}) {
  const {
  forceOverwriteConflict = false,
+ preserveRemoteOnly = false,
  pruneOrphanBlobs = false,
  expectedRevision = null,
  preRestoreSnapshot = null,
@@ -3635,11 +3650,20 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const activeTrashIds = new Set((data.trashedWorks || []).map(w => w.id));
  const deleteWorkRefs = [];
  worksSnap.docs.forEach(docSnap => {
- if (!activeWorkIds.has(docSnap.id)) deleteWorkRefs.push(docSnap.ref);
+ // H2: preserveRemoteOnly일 때는 로컬 휴지통으로 이동된 작품만 서재에서 삭제 (다른 기기 신규 작품 보존)
+ if (preserveRemoteOnly) {
+ if (activeTrashIds.has(docSnap.id)) deleteWorkRefs.push(docSnap.ref);
+ } else if (!activeWorkIds.has(docSnap.id)) {
+ deleteWorkRefs.push(docSnap.ref);
+ }
  });
  const deleteTrashRefs = [];
  trashSnap.docs.forEach(docSnap => {
- if (!activeTrashIds.has(docSnap.id)) deleteTrashRefs.push(docSnap.ref);
+ if (preserveRemoteOnly) {
+ if (activeWorkIds.has(docSnap.id)) deleteTrashRefs.push(docSnap.ref);
+ } else if (!activeTrashIds.has(docSnap.id)) {
+ deleteTrashRefs.push(docSnap.ref);
+ }
  });
 
  const workCopies = (data.works || []).map(w => JSON.parse(JSON.stringify(w)));
@@ -3860,6 +3884,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  workId = null,
  forceFull = false,
  forceOverwriteConflict = false,
+ preserveRemoteOnly = false,
  pruneOrphanBlobs = false,
  expectedRevision = null,
  preRestoreSnapshot = null,
@@ -3906,6 +3931,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  ? await StorageAdapter.saveWorkAsync(targetIds[0], { forceOverwriteConflict })
  : await StorageAdapter.saveFullAsync(dataOverride || appData, {
  forceOverwriteConflict,
+ preserveRemoteOnly,
  pruneOrphanBlobs,
  expectedRevision,
  preRestoreSnapshot,
@@ -3928,9 +3954,17 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const stEl = document.getElementById('memo-drawer-status');
  if (stEl && !storageState.dirty) stEl.textContent = `클라우드 저장됨 · ${formatNowTime()}`;
  }
+ if (!storageState.dirty && StorageAdapter.pendingRemoteSyncUid) {
+ setTimeout(() => StorageAdapter.flushDeferredRemoteSync(), 0);
+ }
  return res;
  }
 
+ // H1: 저장 실패 시 비웠던 대기 목록을 되돌려 다음 저장/온라인 복귀 시 누락 방지
+ if (!dataOverride) {
+ if (doFull) this.pendingFull = true;
+ else targetIds.forEach(id => this.pendingWorkIds.add(id));
+ }
  storageState.dirty = true;
  updateSaveStatusUI();
  if (uiState.memoWorkId) {
@@ -4069,11 +4103,6 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  serializedImageCount,
  externalLinkCount
  };
- }
-
- async function buildExportableBackupData(sourceData = appData) {
- const bundle = await buildExportableBackupBundle(sourceData);
- return bundle.data;
  }
 
  /* =========================================================================
@@ -4653,20 +4682,6 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  return { ok, complete: true, missingCount: 0, missingImages: [], bundle };
  }
 
- async function exportAppDataAsJsonFile(dataObj = appData, prefix = 'lorelink_backup', options = {}) {
- const { allowPartial = false } = options;
- try {
- const bundle = await buildExportableBackupBundle(dataObj);
- if (!bundle.complete && !allowPartial) {
- return { ok: false, complete: false, missingCount: bundle.missingCount, missingImages: bundle.missingImages, bundle };
- }
- const ok = downloadJsonObject(bundle.data, bundle.complete ? prefix : `${prefix}_partial`);
- return { ok, complete: bundle.complete, missingCount: bundle.missingCount, missingImages: bundle.missingImages, bundle };
- } catch (_) {
- return { ok: false, complete: false, missingCount: 0, missingImages: [] };
- }
- }
-
  function formatNowTime() {
  const d = new Date();
  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -4901,108 +4916,6 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  * HTML5 Canvas 이미지 안전 리사이즈 & WebP/JPEG 목표 용량 압축 (LL-24)
  * - File 또는 Blob 모두 수용, Object URL 즉시 해제
  */
- function compressImageFile(fileOrBlob, maxWidth = 400, targetMaxKB = 60, options = {}) {
- return new Promise((resolve, reject) => {
- if (!fileOrBlob || typeof fileOrBlob.size !== 'number') {
- reject(new Error('올바른 이미지 파일이 아닙니다.'));
- return;
- }
- if (fileOrBlob.size === 0) {
- reject(new Error('비어 있는 파일입니다.'));
- return;
- }
- if (fileOrBlob.size > IMAGE_MAX_INPUT_BYTES) {
- reject(new Error('파일 크기가 너무 큽니다(최대 25MB). 더 작은 사진을 선택해 주세요.'));
- return;
- }
- if (fileOrBlob.type && /^image\/svg/i.test(fileOrBlob.type)) {
- reject(new Error('SVG 형식은 보안상 지원하지 않습니다. PNG/JPG/WebP 사진을 사용해 주세요.'));
- return;
- }
-
- const signal = options.signal || null;
- if (signal?.aborted) {
- reject(new DOMException('Aborted', 'AbortError'));
- return;
- }
-
- const objUrl = URL.createObjectURL(fileOrBlob);
- const img = new Image();
- let settled = false;
-
- const cleanup = () => {
- try { URL.revokeObjectURL(objUrl); } catch (_) {}
- if (signal && onAbort) {
- try { signal.removeEventListener('abort', onAbort); } catch (_) {}
- }
- };
- const onAbort = () => {
- if (settled) return;
- settled = true;
- img.src = '';
- cleanup();
- reject(new DOMException('Aborted', 'AbortError'));
- };
- if (signal) signal.addEventListener('abort', onAbort, { once: true });
-
- img.onerror = () => {
- if (settled) return;
- settled = true;
- cleanup();
- reject(new Error('이미지를 해석할 수 없습니다. 지원되는 사진 파일인지 확인해 주세요.'));
- };
-
- img.onload = () => {
- if (settled) return;
- settled = true;
- try {
- const natW = img.naturalWidth || img.width;
- const natH = img.naturalHeight || img.height;
- if (!natW || !natH) {
- throw new Error('이미지 크기가 유효하지 않습니다.');
- }
- if (natW * natH > IMAGE_MAX_PIXELS) {
- throw new Error('해상도가 너무 큰 이미지입니다. 크기를 줄여 업로드해 주세요.');
- }
-
- let width = natW;
- let height = natH;
- if (width > maxWidth || height > maxWidth) {
- if (width >= height) {
- height = Math.max(1, Math.round((height * maxWidth) / width));
- width = maxWidth;
- } else {
- width = Math.max(1, Math.round((width * maxWidth) / height));
- height = maxWidth;
- }
- }
-
- const canvas = document.createElement('canvas');
- canvas.width = width;
- canvas.height = height;
- const ctx = canvas.getContext('2d');
- if (!ctx) throw new Error('이미지 캔버스를 초기화할 수 없습니다.');
- ctx.imageSmoothingEnabled = true;
- ctx.imageSmoothingQuality = 'high';
- ctx.drawImage(img, 0, 0, width, height);
-
- const compressed = encodeCanvasToTarget(canvas, {
- targetMaxKB,
- minQuality: 0.36,
- minDim: options.minDim || 160,
- allowDownscale: true
- });
- cleanup();
- resolve(compressed);
- } catch (err) {
- cleanup();
- reject(err);
- }
- };
- img.src = objUrl;
- });
- }
-
  /**
  * 외부 이미지 URL 실제 로드 검증 (LL-20) — CORS 프록시 우회 없이 브라우저 표준 <img> 디코딩 검사
  */
@@ -6978,6 +6891,16 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  async function closeMemoDrawer(options = {}) {
  const memoOverlay = document.getElementById('memo-overlay');
  const wasOpen = memoOverlay?.classList.contains('open');
+ // M3: 한글 조합 중 닫혀도 textarea 최신 값을 먼저 반영
+ if (uiState.memoWorkId) {
+ const memoTa = document.getElementById('memo-drawer-textarea');
+ const work = appData.works.find(w => w.id === uiState.memoWorkId);
+ if (memoTa && work && work.memo !== memoTa.value) {
+ work.memo = memoTa.value;
+ work.updatedAt = Date.now();
+ AutosaveScheduler.scheduleWorkSave(work.id, { delayMs: 0 });
+ }
+ }
  const hadPending = AutosaveScheduler.hasPending();
  if (memoOverlay) memoOverlay.classList.remove('open');
  uiState.memoWorkId = null;
@@ -6989,6 +6912,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  OverlayFocusManager.deactivate('memo', memoOverlay, { restoreFocus: wasOpen && options.restoreFocus !== false });
  if (hadPending) {
  await AutosaveScheduler.flush();
+ }
+ if (StorageAdapter.pendingRemoteSyncUid) {
+ setTimeout(() => StorageAdapter.flushDeferredRemoteSync(), 0);
  }
  }
 
@@ -7034,6 +6960,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  cb();
  }
  OverlayFocusManager.deactivate('modal', modalOverlay, { restoreFocus: wasOpen && options.restoreFocus !== false });
+ if (StorageAdapter.pendingRemoteSyncUid) {
+ setTimeout(() => StorageAdapter.flushDeferredRemoteSync(), 0);
+ }
  }
 
  function clearConnectModeIfActive() {
@@ -10741,6 +10670,10 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  addRevBtn.onclick = async () => {
  // 현재 편집 중인 관계 먼저 저장 후 반대 방향 새 관계는 임시 드래프트로 열기 (LL-11)
  const curLabel = document.getElementById('em-label').value.trim() || '관계';
+ const prevEdgeSnap = { ...edge };
+ const prevGenre = appData.activeGenre;
+ const prevLabels = JSON.parse(JSON.stringify(appData.customLabels));
+ const prevUpdatedAt = work.updatedAt;
  edge.from = tempFrom;
  edge.to = tempTo;
  edge.label = curLabel;
@@ -10751,7 +10684,15 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  appData.customLabels = JSON.parse(JSON.stringify(draftCustomLabels));
  work.updatedAt = Date.now();
  renderCanvas();
- await persistWork(work.id);
+ const savedOk = await persistWork(work.id);
+ if (!savedOk) {
+ Object.assign(edge, prevEdgeSnap);
+ appData.activeGenre = prevGenre;
+ appData.customLabels = prevLabels;
+ work.updatedAt = prevUpdatedAt;
+ renderCanvas();
+ return;
+ }
 
  const presetList = draftCustomLabels[genre] || DEFAULT_GENRE_LABELS.epic;
  const revDraft = {
@@ -12255,7 +12196,12 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  if (appData.lastActiveWorkId !== workId) {
  appData.lastActiveWorkId = workId;
- persistData({ forceFull: true });
+ const uid = StorageAdapter.getUid();
+ if (uid) {
+ StorageAdapter.settingsDocRef(uid)
+ .set({ lastActiveWorkId: appData.lastActiveWorkId }, { merge: true })
+ .catch(err => console.warn('lastActiveWorkId merge skipped:', err));
+ }
  }
  document.getElementById('canvas-search-popover').classList.add('hidden');
  NavHistory.onEnterCanvas(workId, wasHome, options);
@@ -12350,7 +12296,12 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  if (appData.lastActiveWorkId !== null) {
  appData.lastActiveWorkId = null;
- persistData({ forceFull: true });
+ const uid = StorageAdapter.getUid();
+ if (uid) {
+ StorageAdapter.settingsDocRef(uid)
+ .set({ lastActiveWorkId: null }, { merge: true })
+ .catch(err => console.warn('lastActiveWorkId merge skipped:', err));
+ }
  }
  document.getElementById('canvas-search-popover').classList.add('hidden');
  NavHistory.onReturnHome(options);
@@ -14488,9 +14439,13 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  });
  };
  document.getElementById('tc-load-remote').onclick = async () => {
+ const btn = document.getElementById('tc-load-remote');
+ if (btn) { btn.disabled = true; btn.style.opacity = '0.6'; }
+ try {
+ const reloaded = await StorageAdapter.reloadFromDiskAsync();
  AutosaveScheduler.clearPending();
  UndoManager.clear();
- appData = await StorageAdapter.reloadFromDiskAsync();
+ appData = reloaded;
  updateSaveStatusUI();
  applyTheme();
  closeModal();
@@ -14501,12 +14456,35 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  renderHome();
  }
  showToast('클라우드 최신 기록을 불러왔습니다');
+ } catch (err) {
+ if (btn) { btn.disabled = false; btn.style.opacity = '1'; }
+ showToast('클라우드 최신 기록을 불러오지 못했습니다. 네트워크를 확인해 주세요.', null, { isError: true });
+ }
  };
  document.getElementById('tc-force-overwrite').onclick = async () => {
- const saved = await persistData({ forceFull: true, forceOverwriteConflict: true });
+ const btn = document.getElementById('tc-force-overwrite');
+ if (btn) { btn.disabled = true; btn.style.opacity = '0.6'; }
+ const saved = await persistData({
+ forceFull: true,
+ forceOverwriteConflict: true,
+ preserveRemoteOnly: true
+ });
  if (saved) {
+ try {
+ appData = await StorageAdapter.reloadFromDiskAsync();
+ updateSaveStatusUI();
+ if (uiState.screen === 'canvas') {
+ if (!appData.works.some(w => w.id === uiState.activeWorkId)) goBackHome(false);
+ else renderCanvas();
+ } else {
+ renderHome();
+ }
+ } catch (_) {}
  closeModal();
- showToast('현재 화면 내용으로 클라우드에 저장했습니다');
+ showToast('다른 기기의 신규 작품을 보존하며 클라우드에 저장했습니다');
+ } else if (btn) {
+ btn.disabled = false;
+ btn.style.opacity = '1';
  }
  };
  }
@@ -14533,11 +14511,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  17. 오프라인 실행 · 선택형 PWA 서비스 워커 · 오리진 안내 (LL-39, LL-44)
  ========================================================================= */
  const AppOfflineManager = {
- APP_VERSION: 'r36-20261228',
- RELEASE_ID: 'r36-20261228',
- MANIFEST_PATH: './manifest.r36-20261228.json',
+ APP_VERSION: 'r38-20261228',
+ RELEASE_ID: 'r38-20261228',
+ MANIFEST_PATH: './manifest.r38-20261228.json',
  SHELL_CACHE_PREFIX: 'lorelink-shell-',
- SHELL_CACHE_NAME: 'lorelink-shell-r36-20261228',
+ SHELL_CACHE_NAME: 'lorelink-shell-r38-20261228',
  online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
  swStatus: 'single-file', // 'single-file' | 'registering' | 'active' | 'update-ready' | 'not-ready' | 'unsupported'
  swRegistration: null,
@@ -14555,12 +14533,6 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (location.protocol === 'https:') return true;
  if (location.protocol === 'http:' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1')) return true;
  return false;
- },
-
- getOriginLabel() {
- if (typeof location === 'undefined') return '알 수 없음';
- if (this.isFileProtocol()) return '로컬 파일 (file://)';
- return location.origin || location.host || '웹 오리진';
  },
 
  getRuntimeBadgeText() {
@@ -14938,26 +14910,15 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  curPx: 0,
  curPy: 0,
  listenersBound: false,
- specs: [
- { id: 'ab0', rx: 0.14, ry: 0.15, colors: ['#E11D48'], ampX: 11, ampY: 8, spX: 0.00052, spY: 0.00041, ph: 0.2, depth: 1.0, w: 122, h: 48 },
- { id: 'ab1', rx: 0.84, ry: 0.14, colors: ['#3B82F6', '#7C3AED'], ampX: 10, ampY: 9, spX: 0.00046, spY: 0.00055, ph: 1.5, depth: 1.15, w: 126, h: 48 },
- { id: 'ab2', rx: 0.07, ry: 0.50, colors: ['#10B981'], ampX: 8, ampY: 12, spX: 0.00041, spY: 0.00049, ph: 2.7, depth: 0.85, w: 114, h: 46 },
- { id: 'ab3', rx: 0.93, ry: 0.49, colors: ['#D97706'], ampX: 9, ampY: 11, spX: 0.00048, spY: 0.00043, ph: 3.9, depth: 0.9, w: 114, h: 46 },
- { id: 'ab4', rx: 0.16, ry: 0.86, colors: ['#7C3AED'], ampX: 12, ampY: 8, spX: 0.00044, spY: 0.00051, ph: 4.8, depth: 1.1, w: 124, h: 48 },
- { id: 'ab5', rx: 0.84, ry: 0.87, colors: ['#64748B', '#10B981'], ampX: 11, ampY: 9, spX: 0.00050, spY: 0.00039, ph: 5.7, depth: 1.0, w: 122, h: 48 }
- ],
- edgeSpecs: [
- { from: 'ab0', to: 'center', color: '#E11D48', dashed: false },
- { from: 'ab1', to: 'center', color: '#3B82F6', dashed: true },
- { from: 'ab2', to: 'center', color: '#10B981', dashed: false },
- { from: 'ab3', to: 'center', color: '#D97706', dashed: false },
- { from: 'ab4', to: 'center', color: '#7C3AED', dashed: true },
- { from: 'ab5', to: 'center', color: '#64748B', dashed: false },
- { from: 'ab0', to: 'ab2', color: '', dashed: true },
- { from: 'ab1', to: 'ab3', color: '', dashed: false },
- { from: 'ab2', to: 'ab4', color: '', dashed: false },
- { from: 'ab3', to: 'ab5', color: '', dashed: true }
- ],
+ palette: ['#E11D48', '#3B82F6', '#10B981', '#D97706', '#7C3AED', '#EC4899', '#0EA5E9', '#64748B'],
+
+ rand(min, max) {
+ return min + Math.random() * (max - min);
+ },
+
+ pick(arr) {
+ return arr[Math.floor(Math.random() * arr.length)];
+ },
 
  bindInputOnce() {
  if (this.listenersBound) return;
@@ -14966,20 +14927,129 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (!this.running) return;
  const vw = window.innerWidth || 1;
  const vh = window.innerHeight || 1;
- this.targetPx = ((e.clientX / vw) - 0.5) * 28;
- this.targetPy = ((e.clientY / vh) - 0.5) * 22;
+ this.targetPx = ((e.clientX / vw) - 0.5) * 26;
+ this.targetPy = ((e.clientY / vh) - 0.5) * 20;
  };
  const onOrient = (e) => {
  if (!this.running) return;
  if (typeof e.gamma === 'number' && typeof e.beta === 'number') {
  const gx = Math.max(-25, Math.min(25, e.gamma));
  const by = Math.max(-25, Math.min(25, e.beta - 45));
- this.targetPx = (gx / 25) * 24;
- this.targetPy = (by / 25) * 18;
+ this.targetPx = (gx / 25) * 22;
+ this.targetPy = (by / 25) * 16;
  }
  };
  window.addEventListener('pointermove', onPointerMove, { passive: true });
  window.addEventListener('deviceorientation', onOrient, { passive: true });
+ },
+
+ generateGraph() {
+ const vw = window.innerWidth || 390;
+ const isNarrow = vw < 640;
+
+ // 화면 상·하·좌·우 테두리에 고르게 분포하도록 층화 구역 슬롯 정의
+ const slots = isNarrow ? [
+ { rx: [0.06, 0.24], ry: [0.07, 0.16] },
+ { rx: [0.42, 0.58], ry: [0.06, 0.14] },
+ { rx: [0.76, 0.94], ry: [0.07, 0.16] },
+ { rx: [-0.03, 0.08], ry: [0.34, 0.64] },
+ { rx: [0.92, 1.03], ry: [0.34, 0.64] },
+ { rx: [0.06, 0.25], ry: [0.84, 0.93] },
+ { rx: [0.42, 0.58], ry: [0.86, 0.94] },
+ { rx: [0.75, 0.94], ry: [0.84, 0.93] },
+ { rx: [0.22, 0.78], ry: [0.38, 0.62], subtle: true }
+ ] : [
+ { rx: [0.08, 0.24], ry: [0.10, 0.20] },
+ { rx: [0.42, 0.58], ry: [0.08, 0.16] },
+ { rx: [0.76, 0.92], ry: [0.10, 0.20] },
+ { rx: [0.06, 0.20], ry: [0.36, 0.48] },
+ { rx: [0.07, 0.22], ry: [0.56, 0.68] },
+ { rx: [0.80, 0.94], ry: [0.36, 0.48] },
+ { rx: [0.78, 0.93], ry: [0.56, 0.68] },
+ { rx: [0.10, 0.26], ry: [0.82, 0.91] },
+ { rx: [0.42, 0.58], ry: [0.84, 0.92] },
+ { rx: [0.74, 0.90], ry: [0.82, 0.91] },
+ { rx: [0.36, 0.64], ry: [0.40, 0.60], subtle: true }
+ ];
+
+ const specs = slots.map((sl, idx) => {
+ const c1 = this.pick(this.palette);
+ const c2 = Math.random() < 0.35 ? this.pick(this.palette.filter(c => c !== c1)) : null;
+ return {
+ id: `ab${idx}`,
+ rx: this.rand(sl.rx[0], sl.rx[1]),
+ ry: this.rand(sl.ry[0], sl.ry[1]),
+ subtle: Boolean(sl.subtle),
+ colors: c2 ? [c1, c2] : [c1],
+ skel1: Math.round(this.rand(58, 86)),
+ skel2: Math.round(this.rand(36, 62)),
+ ampX: this.rand(6, 12),
+ ampY: this.rand(5, 10),
+ spX: this.rand(0.00034, 0.00054),
+ spY: this.rand(0.00032, 0.00052),
+ ph: this.rand(0, Math.PI * 2),
+ depth: this.rand(0.75, 1.2),
+ w: Math.round(this.rand(112, 134)),
+ h: 48
+ };
+ });
+
+ // 테두리 노드 간 겹침 방지를 위한 경량 반발 패스
+ for (let iter = 0; iter < 12; iter++) {
+ for (let i = 0; i < specs.length; i++) {
+ for (let j = i + 1; j < specs.length; j++) {
+ const a = specs[i];
+ const b = specs[j];
+ const dx = b.rx - a.rx;
+ const dy = b.ry - a.ry;
+ const dist = Math.hypot(dx, dy) || 0.001;
+ const minDist = isNarrow ? 0.19 : 0.16;
+ if (dist < minDist) {
+ const push = (minDist - dist) * 0.35;
+ const ux = dx / dist;
+ const uy = dy / dist;
+ a.rx -= ux * push;
+ a.ry -= uy * push;
+ b.rx += ux * push;
+ b.ry += uy * push;
+ }
+ }
+ }
+ }
+
+ // 각 노드를 가까운 2~3개 이웃 노드와 자연스럽게 연결 (중앙 로그인 카드로 향하지 않음)
+ const edgeSet = new Set();
+ const edgeSpecs = [];
+ const addEdge = (a, b) => {
+ const key = a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`;
+ if (edgeSet.has(key)) return;
+ edgeSet.add(key);
+ const colored = Math.random() < 0.72;
+ const col = colored ? a.colors[0] : '';
+ edgeSpecs.push({
+ from: a.id,
+ to: b.id,
+ color: col,
+ dashed: Math.random() < 0.36,
+ bend: (Math.random() < 0.5 ? 1 : -1) * this.rand(14, 28),
+ pulseSpeed: this.rand(0.00018, 0.00032),
+ pulseOffset: Math.random(),
+ pulseDir: Math.random() < 0.5 ? 1 : -1
+ });
+ };
+
+ specs.forEach((n) => {
+ const neighbors = specs
+ .filter(o => o.id !== n.id)
+ .map(o => ({ o, d: Math.hypot(o.rx - n.rx, o.ry - n.ry) }))
+ .sort((x, y) => x.d - y.d);
+ const count = Math.random() < 0.55 ? 2 : 3;
+ for (let k = 0; k < Math.min(count, neighbors.length); k++) {
+ if (neighbors[k].d < 0.68) addEdge(n, neighbors[k].o);
+ }
+ });
+
+ return { specs, edgeSpecs };
  },
 
  buildDom() {
@@ -14987,22 +15057,24 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const svgEl = document.getElementById('auth-bg-svg');
  if (!nodesWrap || !svgEl) return false;
 
- nodesWrap.innerHTML = this.specs.map(sp => `
- <div id="${sp.id}" class="auth-bg-node" style="width:${sp.w}px;">
+ const { specs, edgeSpecs } = this.generateGraph();
+
+ nodesWrap.innerHTML = specs.map(sp => `
+ <div id="${sp.id}" class="auth-bg-node" style="width:${sp.w}px;${sp.subtle ? ' opacity:0.35;' : ''}">
  <div class="auth-bg-node-bar">
  ${sp.colors.map(c => `<span style="flex:1; background:${c};"></span>`).join('')}
  </div>
  <div class="auth-bg-node-body">
- <span class="auth-bg-node-dot"></span>
+ <span class="auth-bg-node-dot"><span class="auth-bg-node-dot-in" style="background:${sp.colors[0]};"></span></span>
  <div class="auth-bg-node-lines">
- <span class="auth-bg-skel-1"></span>
- <span class="auth-bg-skel-2"></span>
+ <span class="auth-bg-skel-1" style="width:${sp.skel1}%;"></span>
+ <span class="auth-bg-skel-2" style="width:${sp.skel2}%;"></span>
  </div>
  </div>
  </div>
  `).join('');
 
- this.nodes = this.specs.map(sp => ({
+ this.nodes = specs.map(sp => ({
  ...sp,
  el: document.getElementById(sp.id),
  cx: 0,
@@ -15011,23 +15083,30 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  const NS = 'http://www.w3.org/2000/svg';
  svgEl.innerHTML = '';
- this.edges = this.edgeSpecs.map(es => {
+ this.edges = edgeSpecs.map(es => {
+ const strokeCol = es.color || 'var(--edge-stroke)';
  const path = document.createElementNS(NS, 'path');
  path.setAttribute('fill', 'none');
- path.setAttribute('stroke', es.color || 'var(--edge-stroke)');
+ path.setAttribute('stroke', strokeCol);
  path.setAttribute('stroke-width', '1.6');
- path.setAttribute('stroke-opacity', es.color ? '0.36' : '0.22');
+ path.setAttribute('stroke-opacity', es.color ? '0.38' : '0.24');
  path.setAttribute('stroke-linecap', 'round');
  if (es.dashed) path.setAttribute('stroke-dasharray', '5 5');
  svgEl.appendChild(path);
 
- const dot = document.createElementNS(NS, 'circle');
- dot.setAttribute('r', '2.8');
- dot.setAttribute('fill', es.color || 'var(--edge-stroke)');
- dot.setAttribute('fill-opacity', es.color ? '0.52' : '0.32');
- svgEl.appendChild(dot);
+ const halo = document.createElementNS(NS, 'circle');
+ halo.setAttribute('r', '7');
+ halo.setAttribute('fill', strokeCol);
+ halo.setAttribute('fill-opacity', es.color ? '0.18' : '0.12');
+ svgEl.appendChild(halo);
 
- return { ...es, path, dot };
+ const orb = document.createElementNS(NS, 'circle');
+ orb.setAttribute('r', '3.1');
+ orb.setAttribute('fill', strokeCol);
+ orb.setAttribute('fill-opacity', es.color ? '0.85' : '0.55');
+ svgEl.appendChild(orb);
+
+ return { ...es, path, halo, orb };
  });
  return true;
  },
@@ -15042,10 +15121,17 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  return { x: cx + dx * t, y: cy + dy * t };
  },
 
+ evalQuad(p1, qx, qy, p2, t) {
+ const mt = 1 - t;
+ return {
+ x: mt * mt * p1.x + 2 * mt * t * qx + t * t * p2.x,
+ y: mt * mt * p1.y + 2 * mt * t * qy + t * t * p2.y
+ };
+ },
+
  renderFrame(ts) {
  const gate = document.getElementById('auth-gate-view');
- const card = document.getElementById('auth-gate-card');
- if (!gate || !card || gate.classList.contains('hidden')) {
+ if (!gate || gate.classList.contains('hidden')) {
  this.stop();
  return;
  }
@@ -15053,35 +15139,18 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const rect = gate.getBoundingClientRect();
  const vw = rect.width || window.innerWidth;
  const vh = rect.height || window.innerHeight;
- const cardRect = card.getBoundingClientRect();
- const centerCx = (cardRect.left - rect.left) + cardRect.width / 2;
- const centerCy = (cardRect.top - rect.top) + cardRect.height / 2;
- const centerHw = cardRect.width / 2;
- const centerHh = cardRect.height / 2;
-
  const reduced = prefersReducedMotion();
  const elapsed = reduced ? 0 : (ts - this.startTime);
+
  this.curPx += (this.targetPx - this.curPx) * 0.06;
  this.curPy += (this.targetPy - this.curPy) * 0.06;
 
- const isNarrow = vw < 640;
  const nodeMap = new Map();
-
  this.nodes.forEach(n => {
- let rx = n.rx;
- let ry = n.ry;
- if (isNarrow) {
- if (n.id === 'ab2') { rx = -0.04; ry = 0.42; }
- else if (n.id === 'ab3') { rx = 1.04; ry = 0.58; }
- else if (n.id === 'ab0') { rx = 0.18; ry = 0.10; }
- else if (n.id === 'ab1') { rx = 0.82; ry = 0.11; }
- else if (n.id === 'ab4') { rx = 0.18; ry = 0.91; }
- else if (n.id === 'ab5') { rx = 0.82; ry = 0.90; }
- }
  const driftX = reduced ? 0 : Math.sin(elapsed * n.spX + n.ph) * n.ampX;
  const driftY = reduced ? 0 : Math.cos(elapsed * n.spY + n.ph * 1.3) * n.ampY;
- const cx = vw * rx + driftX + this.curPx * n.depth;
- const cy = vh * ry + driftY + this.curPy * n.depth;
+ const cx = vw * n.rx + driftX + this.curPx * n.depth;
+ const cy = vh * n.ry + driftY + this.curPy * n.depth;
  n.cx = cx;
  n.cy = cy;
  nodeMap.set(n.id, n);
@@ -15092,31 +15161,37 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  this.edges.forEach(ed => {
  const a = nodeMap.get(ed.from);
- if (!a) return;
- let p1, p2;
- if (ed.to === 'center') {
- p1 = this.clipToRect(a.cx, a.cy, centerCx, centerCy, a.w / 2, a.h / 2, 5);
- p2 = this.clipToRect(centerCx, centerCy, a.cx, a.cy, centerHw, centerHh, 4);
- } else {
  const b = nodeMap.get(ed.to);
- if (!b) return;
- p1 = this.clipToRect(a.cx, a.cy, b.cx, b.cy, a.w / 2, a.h / 2, 5);
- p2 = this.clipToRect(b.cx, b.cy, a.cx, a.cy, b.w / 2, b.h / 2, 5);
- }
+ if (!a || !b) return;
+ const p1 = this.clipToRect(a.cx, a.cy, b.cx, b.cy, a.w / 2, a.h / 2, 5);
+ const p2 = this.clipToRect(b.cx, b.cy, a.cx, a.cy, b.w / 2, b.h / 2, 5);
  const mx = (p1.x + p2.x) / 2;
  const my = (p1.y + p2.y) / 2;
  const dx = p2.x - p1.x;
  const dy = p2.y - p1.y;
  const len = Math.hypot(dx, dy) || 1;
- const bend = ed.to === 'center' ? 14 : 18;
- const qx = mx - (dy / len) * bend;
- const qy = my + (dx / len) * bend;
+ const qx = mx - (dy / len) * ed.bend;
+ const qy = my + (dx / len) * ed.bend;
+
  ed.path.setAttribute('d', `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${qx.toFixed(1)} ${qy.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`);
- ed.dot.setAttribute('cx', p2.x.toFixed(1));
- ed.dot.setAttribute('cy', p2.y.toFixed(1));
+
+ if (reduced) {
+ ed.halo.setAttribute('opacity', '0');
+ ed.orb.setAttribute('opacity', '0');
+ } else {
+ let t = (elapsed * ed.pulseSpeed + ed.pulseOffset) % 1;
+ if (ed.pulseDir < 0) t = 1 - t;
+ const pt = this.evalQuad(p1, qx, qy, p2, t);
+ const fade = Math.sin(t * Math.PI);
+ ed.halo.setAttribute('cx', pt.x.toFixed(1));
+ ed.halo.setAttribute('cy', pt.y.toFixed(1));
+ ed.halo.setAttribute('opacity', fade.toFixed(2));
+ ed.orb.setAttribute('cx', pt.x.toFixed(1));
+ ed.orb.setAttribute('cy', pt.y.toFixed(1));
+ ed.orb.setAttribute('opacity', fade.toFixed(2));
+ }
  });
 
- // 배경 도트 그리드 미세 시차 이동
  gate.style.backgroundPosition = `${(this.curPx * 0.35).toFixed(1)}px ${(this.curPy * 0.35).toFixed(1)}px`;
 
  if (!reduced && this.running) {
@@ -15126,8 +15201,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  start() {
  this.bindInputOnce();
- if (!this.nodes.length && !this.buildDom()) return;
  if (this.running) return;
+ if (!this.buildDom()) return;
  this.running = true;
  this.startTime = performance.now();
  this.rafId = requestAnimationFrame((t) => this.renderFrame(t));
@@ -15545,12 +15620,14 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  authState.user = user;
  showAuthGate('loading', `${user.displayName || user.email || 'Google 계정'} 서재를 불러오는 중...`);
 
+ let loadTimeoutId = null;
  try {
  const loadPromise = StorageAdapter.initAndLoadForUser(user);
- const timeoutPromise = new Promise((_, reject) =>
- setTimeout(() => reject(new Error('CLOUD_LOAD_TIMEOUT: Firestore 응답이 15초 이상 지연되었습니다.')), 15000)
- );
+ const timeoutPromise = new Promise((_, reject) => {
+ loadTimeoutId = setTimeout(() => reject(new Error('CLOUD_LOAD_TIMEOUT: Firestore 응답이 15초 이상 지연되었습니다.')), 15000);
+ });
  const loaded = await Promise.race([loadPromise, timeoutPromise]);
+ clearTimeout(loadTimeoutId);
  if (curSeq !== authSessionSeq || authState.user?.uid !== user.uid) return;
 
  appData = loaded;
@@ -15573,13 +15650,30 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  }
  } catch (loadErr) {
+ clearTimeout(loadTimeoutId);
  console.error('Cloud load error:', loadErr);
  if (curSeq !== authSessionSeq) return;
+ StorageAdapter.stopRealtimeSync();
  const classified = StorageAdapter.classifyStorageError(loadErr);
+ const isTimeout = String(loadErr?.message || '').includes('CLOUD_LOAD_TIMEOUT');
  showAuthGate('signin', `${classified.message} (${loadErr?.code || loadErr?.message || '연결 오류'})`);
+ if (!isTimeout && classified.code === 'PERMISSION_DENIED') {
  try { await authState.auth.signOut(); } catch (_) {}
  authState.user = null;
  clearSessionMemoryForSignOut();
+ } else {
+ // H5: 일시적 지연/오프라인 시 강제 로그아웃하지 않고 로그인 버튼으로 바로 다시 시도 가능
+ const errBox = document.getElementById('auth-error-box');
+ if (errBox) {
+ const retryBtn = document.createElement('button');
+ retryBtn.type = 'button';
+ retryBtn.className = 'mt-2 w-full h-9 rounded-xl font-bold text-[12px] border transition active:scale-95';
+ retryBtn.style.cssText = 'background: var(--bg-elevated); border-color: var(--border-strong); color: var(--text-primary);';
+ retryBtn.textContent = '다시 불러오기';
+ retryBtn.onclick = () => location.reload();
+ errBox.appendChild(retryBtn);
+ }
+ }
  }
  });
  } catch (bootErr) {
