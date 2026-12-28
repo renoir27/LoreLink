@@ -9,7 +9,7 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
  <meta name="apple-mobile-web-app-title" content="LoreLink" />
- <meta name="lorelink-release" content="r35-20261228" />
+ <meta name="lorelink-release" content="r36-20261228" />
  <title>LoreLink — 나만의 서재 & 인물관계도</title>
  <meta name="description" content="책·게임·만화·기타 작품의 인물관계도와 감상 기록을 정리하는 나만의 서재 웹앱" />
  <meta property="og:type" content="website" />
@@ -2756,6 +2756,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  ready: false,
  user: null,
  signingIn: false,
+ signingOut: false,
  app: null,
  auth: null,
  db: null,
@@ -11366,9 +11367,16 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  const logoutBtn = document.getElementById('st-logout-btn');
  if (logoutBtn) {
  logoutBtn.onclick = async () => {
+ if (logoutBtn.disabled) return;
  logoutBtn.disabled = true;
- logoutBtn.textContent = '로그아웃 중...';
- await signOutUser();
+ logoutBtn.textContent = '저장 확인 중...';
+ const res = await signOutUser({ fromCanvas });
+ if (!res || !res.ok) {
+ if (isModalSessionActive(settingsSession) && logoutBtn.isConnected) {
+ logoutBtn.disabled = false;
+ logoutBtn.textContent = '로그아웃';
+ }
+ }
  };
  }
  const cloudSyncBtn = document.getElementById('st-cloud-sync-btn');
@@ -14525,11 +14533,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  17. 오프라인 실행 · 선택형 PWA 서비스 워커 · 오리진 안내 (LL-39, LL-44)
  ========================================================================= */
  const AppOfflineManager = {
- APP_VERSION: 'r35-20261228',
- RELEASE_ID: 'r35-20261228',
- MANIFEST_PATH: './manifest.r35-20261228.json',
+ APP_VERSION: 'r36-20261228',
+ RELEASE_ID: 'r36-20261228',
+ MANIFEST_PATH: './manifest.r36-20261228.json',
  SHELL_CACHE_PREFIX: 'lorelink-shell-',
- SHELL_CACHE_NAME: 'lorelink-shell-r35-20261228',
+ SHELL_CACHE_NAME: 'lorelink-shell-r36-20261228',
  online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
  swStatus: 'single-file', // 'single-file' | 'registering' | 'active' | 'update-ready' | 'not-ready' | 'unsupported'
  swRegistration: null,
@@ -15280,21 +15288,199 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  }
 
- async function signOutUser() {
- if (!authState.auth) return;
- try {
- if (authState.user && (storageState.dirty || AutosaveScheduler.hasPending())) {
- await AutosaveScheduler.flush({ silent: true });
+ function openSignOutSaveFailedModal(options = {}) {
+ const {
+ reason = '미저장 기록을 클라우드에 저장하지 못해 로그아웃을 중단했습니다.',
+ code = 'SAVE_FAILED',
+ fromCanvas = false
+ } = options;
+ const isConflict = code === 'CONFLICT';
+ const modalSession = openModal(`
+ <div class="flex items-center justify-between mb-3">
+ <h3 class="text-[16px] font-bold text-rose-500">미저장 기록 보호</h3>
+ <button type="button" id="so-close" class="w-8 h-8 rounded-full flex items-center justify-center"
+ style="background: var(--bg-muted); color: var(--text-secondary);">${ICONS.x(15)}</button>
+ </div>
+ <p class="text-[12.5px] leading-relaxed mb-3" style="color: var(--text-secondary);">
+ 클라우드 저장이 완료되지 않아 <strong>로그아웃을 중단했습니다.</strong> 현재 작업 중인 기록은 그대로 유지되고 있습니다.
+ </p>
+ <div class="p-3 rounded-2xl border border-rose-500/30 bg-rose-500/5 text-[12px] leading-relaxed mb-4 text-rose-500 font-medium">
+ ${escapeHtml(reason)}
+ </div>
+ <div class="space-y-2">
+ ${isConflict ? `
+ <button type="button" id="so-conflict-btn"
+ class="w-full h-11 rounded-2xl text-[13px] font-bold transition active:scale-[0.98]"
+ style="background: var(--accent-solid); color: var(--accent-solid-fg);">
+ 충돌 해결 창 열기
+ </button>
+ ` : `
+ <button type="button" id="so-retry-btn"
+ class="w-full h-11 rounded-2xl text-[13px] font-bold transition active:scale-[0.98]"
+ style="background: var(--accent-solid); color: var(--accent-solid-fg);">
+ 다시 저장 후 로그아웃
+ </button>
+ `}
+ <button type="button" id="so-backup-btn"
+ class="w-full h-10 rounded-xl border text-[12.5px] font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98]"
+ style="background: var(--bg-elevated); border-color: var(--border-strong); color: var(--text-primary);">
+ ${ICONS.download(14)}<span>JSON 백업 저장</span>
+ </button>
+ <button type="button" id="so-force-btn"
+ class="w-full h-10 rounded-xl border border-rose-500/30 bg-rose-500/10 text-[12px] font-bold text-rose-500 transition active:scale-[0.98]">
+ 미저장 기록 버리고 강제 로그아웃
+ </button>
+ <button type="button" id="so-cancel-btn"
+ class="w-full h-10 rounded-xl text-[12.5px] font-bold"
+ style="background: var(--bg-muted); color: var(--text-secondary);">
+ 돌아가기
+ </button>
+ </div>
+ `);
+
+ let busy = false;
+ const setBusy = (nextBusy, label = '') => {
+ busy = nextBusy;
+ ['so-close', 'so-retry-btn', 'so-conflict-btn', 'so-backup-btn', 'so-force-btn', 'so-cancel-btn'].forEach(id => {
+ const el = document.getElementById(id);
+ if (el) {
+ el.disabled = busy;
+ el.style.opacity = busy ? '0.55' : '1';
  }
- } catch (_) {}
- clearSessionMemoryForSignOut();
+ });
+ const retryEl = document.getElementById('so-retry-btn');
+ if (retryEl && label) retryEl.textContent = label;
+ };
+
+ const goBack = () => {
+ if (!busy) openSettingsModal(fromCanvas);
+ };
+ document.getElementById('so-close').onclick = goBack;
+ document.getElementById('so-cancel-btn').onclick = goBack;
+
+ const conflictBtn = document.getElementById('so-conflict-btn');
+ if (conflictBtn) {
+ conflictBtn.onclick = () => {
+ if (busy) return;
+ openTabConflictModal();
+ };
+ }
+
+ const retryBtn = document.getElementById('so-retry-btn');
+ if (retryBtn) {
+ retryBtn.onclick = async () => {
+ if (busy) return;
+ setBusy(true, '저장 후 로그아웃 중...');
+ const res = await signOutUser({ fromCanvas, showModalOnSaveError: true });
+ if (!res || !res.ok) {
+ if (isModalSessionActive(modalSession)) setBusy(false, '다시 저장 후 로그아웃');
+ }
+ };
+ }
+
+ document.getElementById('so-backup-btn').onclick = async () => {
+ if (busy) return;
+ await exportBackupWithVerification(appData, {
+ action: 'download',
+ prefix: 'lorelink_unsaved_backup',
+ successMessage: '현재 미저장 기록을 JSON 파일로 내려받았습니다',
+ onBack: () => openSignOutSaveFailedModal({ reason, code, fromCanvas })
+ });
+ };
+
+ const forceBtn = document.getElementById('so-force-btn');
+ let forceArmed = false;
+ forceBtn.onclick = async () => {
+ if (busy) return;
+ if (!forceArmed) {
+ forceArmed = true;
+ forceBtn.textContent = '정말 저장하지 않고 로그아웃할까요? (한 번 더 탭)';
+ return;
+ }
+ setBusy(true);
+ forceBtn.textContent = '강제 로그아웃 중...';
+ const res = await signOutUser({ skipSave: true, fromCanvas });
+ if (!res || !res.ok) {
+ if (isModalSessionActive(modalSession)) {
+ forceArmed = false;
+ setBusy(false);
+ forceBtn.textContent = '미저장 기록 버리고 강제 로그아웃';
+ }
+ }
+ };
+ }
+
+ async function signOutUser(options = {}) {
+ const {
+ skipSave = false,
+ fromCanvas = false,
+ showModalOnSaveError = true
+ } = options;
+
+ if (!authState.auth) {
+ return { ok: false, code: 'NO_AUTH', message: '인증 상태가 초기화되지 않았습니다.' };
+ }
+ if (authState.signingOut) {
+ return { ok: false, code: 'IN_PROGRESS', message: '로그아웃이 이미 진행 중입니다.' };
+ }
+ authState.signingOut = true;
+
+ try {
+ const needsSave = Boolean(
+ authState.user && (
+ storageState.dirty ||
+ AutosaveScheduler.hasPending() ||
+ storageState.status === 'error' ||
+ storageState.status === 'conflict' ||
+ storageState.status === 'offline'
+ )
+ );
+
+ if (!skipSave && needsSave) {
+ let flushRes = null;
+ let flushErr = null;
+ try {
+ flushRes = await AutosaveScheduler.flush({ forceImmediate: true, silent: true });
+ } catch (err) {
+ flushErr = err;
+ }
+
+ const saveOk = Boolean(!flushErr && flushRes && flushRes.ok && !storageState.dirty && !AutosaveScheduler.hasPending());
+ if (!saveOk) {
+ const code = flushRes?.code || storageState.lastError?.code || 'SAVE_FAILED';
+ const reason =
+ flushRes?.message ||
+ flushErr?.message ||
+ storageState.lastError?.message ||
+ '미저장 기록을 클라우드에 저장하지 못해 로그아웃을 중단했습니다.';
+ updateSaveStatusUI();
+ showToast('저장에 실패해 로그아웃을 중단했습니다. 미저장 기록을 보호 중입니다.', null, { isError: true });
+ if (showModalOnSaveError) {
+ openSignOutSaveFailedModal({ reason, code, fromCanvas });
+ }
+ return { ok: false, code, message: reason };
+ }
+ }
+
+ // 반드시 Firebase 로그아웃이 성공한 뒤에만 세션 메모리 초기화 및 화면 전환 수행
  try {
  await authState.auth.signOut();
  } catch (err) {
  console.error('Sign out error:', err);
+ const msg = '로그아웃 처리에 실패했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.';
+ showToast(msg, null, { isError: true });
+ return { ok: false, code: 'SIGNOUT_FAILED', message: msg };
  }
+
+ authState.user = null;
+ clearSessionMemoryForSignOut();
  showAuthGate('signin', '');
+ applyTheme(false);
  showToast('로그아웃되었습니다');
+ return { ok: true };
+ } finally {
+ authState.signingOut = false;
+ }
  }
 
  async function bootApp() {
