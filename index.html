@@ -9,7 +9,7 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
  <meta name="apple-mobile-web-app-title" content="LoreLink" />
- <meta name="lorelink-release" content="r34-20261226" />
+ <meta name="lorelink-release" content="r35-20261228" />
  <title>LoreLink — 나만의 서재 & 인물관계도</title>
  <meta name="description" content="책·게임·만화·기타 작품의 인물관계도와 감상 기록을 정리하는 나만의 서재 웹앱" />
  <meta property="og:type" content="website" />
@@ -990,22 +990,104 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  display: none !important;
  }
  .auth-gate-shell {
+ position: relative;
+ overflow: hidden;
  min-height: 100dvh;
  display: flex;
  align-items: center;
  justify-content: center;
  padding: 24px 20px;
- background: radial-gradient(circle at 50% 18%, color-mix(in srgb, var(--bg-muted) 65%, transparent), var(--bg-app) 68%);
+ background-color: var(--canvas-bg);
+ background-image: radial-gradient(var(--canvas-dot) 1.25px, transparent 1.25px);
+ background-size: 24px 24px;
  }
  @supports not (height: 100dvh) {
  .auth-gate-shell { min-height: 100vh; }
  }
+ .auth-bg-stage {
+ position: absolute;
+ inset: 0;
+ z-index: 0;
+ pointer-events: none;
+ overflow: hidden;
+ }
+ .auth-bg-svg {
+ position: absolute;
+ inset: 0;
+ width: 100%;
+ height: 100%;
+ overflow: visible;
+ }
+ .auth-bg-nodes {
+ position: absolute;
+ inset: 0;
+ }
+ .auth-bg-node {
+ position: absolute;
+ top: 0;
+ left: 0;
+ width: 122px;
+ border-radius: 14px;
+ overflow: hidden;
+ border: 1px solid var(--border-strong);
+ background: color-mix(in srgb, var(--bg-elevated) 84%, transparent);
+ box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.28);
+ opacity: 0.62;
+ will-change: transform;
+ }
+ html.dark .auth-bg-node {
+ opacity: 0.56;
+ box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.72);
+ }
+ .auth-bg-node-bar {
+ height: 5px;
+ width: 100%;
+ display: flex;
+ }
+ .auth-bg-node-body {
+ padding: 9px 10px 10px;
+ display: flex;
+ align-items: center;
+ gap: 8px;
+ }
+ .auth-bg-node-dot {
+ width: 22px;
+ height: 22px;
+ border-radius: 9999px;
+ shrink: 0;
+ flex-shrink: 0;
+ background: var(--bg-muted);
+ border: 1px solid var(--border-hairline);
+ }
+ .auth-bg-node-lines {
+ flex: 1;
+ min-width: 0;
+ display: flex;
+ flex-direction: column;
+ gap: 5px;
+ }
+ .auth-bg-skel-1 {
+ height: 7px;
+ width: 78%;
+ border-radius: 9999px;
+ background: color-mix(in srgb, var(--text-primary) 22%, transparent);
+ }
+ .auth-bg-skel-2 {
+ height: 5px;
+ width: 54%;
+ border-radius: 9999px;
+ background: color-mix(in srgb, var(--text-muted) 32%, transparent);
+ }
  .auth-gate-card {
+ position: relative;
+ z-index: 2;
  width: 100%;
  max-width: 390px;
  border-radius: 28px;
  padding: 32px 26px 26px;
- background: var(--bg-elevated);
+ background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
+ -webkit-backdrop-filter: blur(14px);
+ backdrop-filter: blur(14px);
  border: 1px solid var(--border-strong);
  box-shadow: 0 24px 54px -20px rgba(15, 23, 42, 0.18);
  text-align: center;
@@ -1158,7 +1240,12 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  VIEW 0: Google 로그인 필수 진입 화면 (Firebase 클라우드 전용)
  ========================================================================= -->
  <div id="auth-gate-view" class="auth-gate-shell pt-safe pb-safe">
- <div class="auth-gate-card">
+ <!-- 추상 미니멀 인물관계도 인터랙티브 배경 캔버스 (중앙 로그인 카드와 실시간 연결) -->
+ <div id="auth-bg-stage" class="auth-bg-stage" aria-hidden="true">
+ <svg id="auth-bg-svg" class="auth-bg-svg"></svg>
+ <div id="auth-bg-nodes" class="auth-bg-nodes"></div>
+ </div>
+ <div id="auth-gate-card" class="auth-gate-card">
  <div class="w-14 h-14 rounded-2xl mx-auto mb-4 border flex items-center justify-center shadow-sm"
  style="background: var(--bg-subtle); border-color: var(--border-strong); color: var(--text-primary);">
  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1423,7 +1510,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  </div>
 
  <!-- 세력 컬러 범례 칩 스트립 (탭하여 해당 세력 하이라이트 필터링) -->
- <div id="faction-legend-bar" class="pointer-events-auto flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar"></div>
+ <div id="faction-legend-bar" class="pointer-events-auto flex items-center gap-1.5 max-w-full overflow-x-auto overflow-y-hidden no-scrollbar py-1 pr-1" style="touch-action: pan-x; overscroll-behavior-x: contain;"></div>
  </div>
 
  <!-- 메인 도트 그리드 캔버스 -->
@@ -1781,7 +1868,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  },
  {
  id: 'sample_hitchhiker_1',
- title: '히치하이커를 위한 안내서',
+ title: '은하수를 여행하는 히치하이커를 위한 안내서',
  seriesGroup: '은하수를 여행하는 히치하이커',
  author: '더글러스 애덤스',
  factionNames: { '#3B82F6': '순수한 마음호', '#D97706': '지구인/여행자', '#E11D48': '보곤족' },
@@ -5565,16 +5652,60 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  );
  },
 
- // 현재 매체 필터가 켜져 있어도 다른 매체 작품의 상대 위치를 보존하면서 필터 내 작품만 재배치
+ // 개별 작품 및 시리즈 묶음(__grp__이름)을 모두 지원하는 순서 재배치 (매체 필터 호환)
+ matchesEntryId(work, entryId) {
+ if (!work || !entryId) return false;
+ if (entryId.startsWith('__grp__')) {
+ return sanitizeSeriesGroup(work.seriesGroup) === entryId.slice(7);
+ }
+ return work.id === entryId;
+ },
+
+ reorderListByEntryIds(list, fromEntryId, targetEntryId) {
+ const fromIndices = [];
+ const targetIndices = [];
+ list.forEach((w, idx) => {
+ if (this.matchesEntryId(w, fromEntryId)) fromIndices.push(idx);
+ if (this.matchesEntryId(w, targetEntryId)) targetIndices.push(idx);
+ });
+ if (!fromIndices.length || !targetIndices.length) return null;
+
+ const movingForward = fromIndices[0] < targetIndices[0];
+ const fromSet = new Set(fromIndices);
+ const movedWorks = fromIndices.map(i => list[i]);
+ const remaining = list.filter((_, i) => !fromSet.has(i));
+
+ let insertIdx = -1;
+ if (movingForward) {
+ for (let i = remaining.length - 1; i >= 0; i--) {
+ if (this.matchesEntryId(remaining[i], targetEntryId)) {
+ insertIdx = i + 1;
+ break;
+ }
+ }
+ } else {
+ for (let i = 0; i < remaining.length; i++) {
+ if (this.matchesEntryId(remaining[i], targetEntryId)) {
+ insertIdx = i;
+ break;
+ }
+ }
+ }
+ if (insertIdx === -1) return null;
+ remaining.splice(insertIdx, 0, ...movedWorks);
+ return remaining;
+ },
+
+ // 현재 매체 필터가 켜져 있어도 다른 매체 작품의 상대 위치를 보존하면서 필터 내 작품/시리즈만 재배치
  applyReorderedWorkIds(fromWorkId, targetWorkId) {
  if (!fromWorkId || !targetWorkId || fromWorkId === targetWorkId) return false;
 
  if (uiState.filterMedia === '전체') {
- const fromIdx = appData.works.findIndex(w => w.id === fromWorkId);
- const toIdx = appData.works.findIndex(w => w.id === targetWorkId);
- if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return false;
- const [moved] = appData.works.splice(fromIdx, 1);
- appData.works.splice(toIdx, 0, moved);
+ const next = this.reorderListByEntryIds(appData.works, fromWorkId, targetWorkId);
+ if (!next) return false;
+ const changed = next.some((w, i) => w.id !== appData.works[i]?.id);
+ if (!changed) return false;
+ appData.works = next;
  return true;
  }
 
@@ -5586,14 +5717,12 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  matchingWorks.push(w);
  }
  });
- const fFrom = matchingWorks.findIndex(w => w.id === fromWorkId);
- const fTo = matchingWorks.findIndex(w => w.id === targetWorkId);
- if (fFrom === -1 || fTo === -1 || fFrom === fTo) return false;
-
- const [moved] = matchingWorks.splice(fFrom, 1);
- matchingWorks.splice(fTo, 0, moved);
+ const nextMatching = this.reorderListByEntryIds(matchingWorks, fromWorkId, targetWorkId);
+ if (!nextMatching) return false;
+ const changed = nextMatching.some((w, i) => w.id !== matchingWorks[i]?.id);
+ if (!changed) return false;
  matchingIndices.forEach((globalIdx, i) => {
- appData.works[globalIdx] = matchingWorks[i];
+ appData.works[globalIdx] = nextMatching[i];
  });
  return true;
  },
@@ -6198,10 +6327,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (entry.isGroup) {
  const rep = entry.works[0];
  const cnt = entry.works.length;
+ const isDragged = ShelfReorderManager.isDragging(entry.id);
  return `
- <div class="relative shelf-stack-wrap">
+ <div class="relative shelf-stack-wrap shelf-item-touch-guard ${isDragged ? 'shelf-drag-placeholder' : ''}" data-shelf-item="${escapeHtml(entry.id)}">
  <button type="button" data-open-series="${escapeHtml(entry.seriesName)}"
- aria-label="${escapeHtml(entry.seriesName)} 시리즈 총 ${cnt}권 열기"
+ aria-label="${escapeHtml(entry.seriesName)} 시리즈 총 ${cnt}권 열기 (길게 눌러 위치 이동)"
  class="w-full block text-left focus:outline-none">
  ${renderCoverArtHTML(rep, 'shelf')}
  </button>
@@ -6238,8 +6368,9 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
  if (entry.isGroup) {
  const hasActive = entry.works.some(w => w.status === '감상 중');
+ const isDragged = ShelfReorderManager.isDragging(entry.id);
  return `
- <div class="flex items-start gap-0.5 min-w-0">
+ <div data-shelf-caption="${escapeHtml(entry.id)}" class="flex items-start gap-0.5 min-w-0 ${isDragged ? 'opacity-30' : ''}">
  <button type="button" data-open-series="${escapeHtml(entry.seriesName)}" class="flex-1 text-left min-w-0 focus:outline-none">
  <div class="flex items-center gap-1">
  ${hasActive ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>' : ''}
@@ -12608,7 +12739,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  `;
  }).join('') + `
  <button type="button" data-open-factions="true"
- class="min-w-[38px] min-h-[38px] -my-1.5 -mr-1.5 flex items-center justify-center shrink-0 bg-transparent border-0 transition active:scale-95 focus:outline-none"
+ class="w-7 h-7 flex items-center justify-center shrink-0 bg-transparent border-0 transition active:scale-95 focus:outline-none"
  aria-label="세력 범례 편집" title="세력 범례 편집">
  <span class="w-6 h-6 rounded-full border shadow-sm backdrop-blur-md inline-flex items-center justify-center"
  style="background: color-mix(in srgb, var(--bg-elevated) 86%, transparent); border-color: var(--border-strong); color: var(--text-muted);">
@@ -14394,11 +14525,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  17. 오프라인 실행 · 선택형 PWA 서비스 워커 · 오리진 안내 (LL-39, LL-44)
  ========================================================================= */
  const AppOfflineManager = {
- APP_VERSION: 'r34-20261226',
- RELEASE_ID: 'r34-20261226',
- MANIFEST_PATH: './manifest.r34-20261226.json',
+ APP_VERSION: 'r35-20261228',
+ RELEASE_ID: 'r35-20261228',
+ MANIFEST_PATH: './manifest.r35-20261228.json',
  SHELL_CACHE_PREFIX: 'lorelink-shell-',
- SHELL_CACHE_NAME: 'lorelink-shell-r34-20261226',
+ SHELL_CACHE_NAME: 'lorelink-shell-r35-20261228',
  online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
  swStatus: 'single-file', // 'single-file' | 'registering' | 'active' | 'update-ready' | 'not-ready' | 'unsupported'
  swRegistration: null,
@@ -14787,6 +14918,222 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  // =========================================================================
  // 18. Firebase Google 로그인 필수 진입 · 계정 전환 격리 · 부팅
  // =========================================================================
+ // 로그인 화면 추상 미니멀 관계도 배경 캔버스 (자동 부유 + 마우스/터치/틸트 시차 반응)
+ const AuthBgCanvas = {
+ running: false,
+ rafId: null,
+ startTime: 0,
+ nodes: [],
+ edges: [],
+ targetPx: 0,
+ targetPy: 0,
+ curPx: 0,
+ curPy: 0,
+ listenersBound: false,
+ specs: [
+ { id: 'ab0', rx: 0.14, ry: 0.15, colors: ['#E11D48'], ampX: 11, ampY: 8, spX: 0.00052, spY: 0.00041, ph: 0.2, depth: 1.0, w: 122, h: 48 },
+ { id: 'ab1', rx: 0.84, ry: 0.14, colors: ['#3B82F6', '#7C3AED'], ampX: 10, ampY: 9, spX: 0.00046, spY: 0.00055, ph: 1.5, depth: 1.15, w: 126, h: 48 },
+ { id: 'ab2', rx: 0.07, ry: 0.50, colors: ['#10B981'], ampX: 8, ampY: 12, spX: 0.00041, spY: 0.00049, ph: 2.7, depth: 0.85, w: 114, h: 46 },
+ { id: 'ab3', rx: 0.93, ry: 0.49, colors: ['#D97706'], ampX: 9, ampY: 11, spX: 0.00048, spY: 0.00043, ph: 3.9, depth: 0.9, w: 114, h: 46 },
+ { id: 'ab4', rx: 0.16, ry: 0.86, colors: ['#7C3AED'], ampX: 12, ampY: 8, spX: 0.00044, spY: 0.00051, ph: 4.8, depth: 1.1, w: 124, h: 48 },
+ { id: 'ab5', rx: 0.84, ry: 0.87, colors: ['#64748B', '#10B981'], ampX: 11, ampY: 9, spX: 0.00050, spY: 0.00039, ph: 5.7, depth: 1.0, w: 122, h: 48 }
+ ],
+ edgeSpecs: [
+ { from: 'ab0', to: 'center', color: '#E11D48', dashed: false },
+ { from: 'ab1', to: 'center', color: '#3B82F6', dashed: true },
+ { from: 'ab2', to: 'center', color: '#10B981', dashed: false },
+ { from: 'ab3', to: 'center', color: '#D97706', dashed: false },
+ { from: 'ab4', to: 'center', color: '#7C3AED', dashed: true },
+ { from: 'ab5', to: 'center', color: '#64748B', dashed: false },
+ { from: 'ab0', to: 'ab2', color: '', dashed: true },
+ { from: 'ab1', to: 'ab3', color: '', dashed: false },
+ { from: 'ab2', to: 'ab4', color: '', dashed: false },
+ { from: 'ab3', to: 'ab5', color: '', dashed: true }
+ ],
+
+ bindInputOnce() {
+ if (this.listenersBound) return;
+ this.listenersBound = true;
+ const onPointerMove = (e) => {
+ if (!this.running) return;
+ const vw = window.innerWidth || 1;
+ const vh = window.innerHeight || 1;
+ this.targetPx = ((e.clientX / vw) - 0.5) * 28;
+ this.targetPy = ((e.clientY / vh) - 0.5) * 22;
+ };
+ const onOrient = (e) => {
+ if (!this.running) return;
+ if (typeof e.gamma === 'number' && typeof e.beta === 'number') {
+ const gx = Math.max(-25, Math.min(25, e.gamma));
+ const by = Math.max(-25, Math.min(25, e.beta - 45));
+ this.targetPx = (gx / 25) * 24;
+ this.targetPy = (by / 25) * 18;
+ }
+ };
+ window.addEventListener('pointermove', onPointerMove, { passive: true });
+ window.addEventListener('deviceorientation', onOrient, { passive: true });
+ },
+
+ buildDom() {
+ const nodesWrap = document.getElementById('auth-bg-nodes');
+ const svgEl = document.getElementById('auth-bg-svg');
+ if (!nodesWrap || !svgEl) return false;
+
+ nodesWrap.innerHTML = this.specs.map(sp => `
+ <div id="${sp.id}" class="auth-bg-node" style="width:${sp.w}px;">
+ <div class="auth-bg-node-bar">
+ ${sp.colors.map(c => `<span style="flex:1; background:${c};"></span>`).join('')}
+ </div>
+ <div class="auth-bg-node-body">
+ <span class="auth-bg-node-dot"></span>
+ <div class="auth-bg-node-lines">
+ <span class="auth-bg-skel-1"></span>
+ <span class="auth-bg-skel-2"></span>
+ </div>
+ </div>
+ </div>
+ `).join('');
+
+ this.nodes = this.specs.map(sp => ({
+ ...sp,
+ el: document.getElementById(sp.id),
+ cx: 0,
+ cy: 0
+ }));
+
+ const NS = 'http://www.w3.org/2000/svg';
+ svgEl.innerHTML = '';
+ this.edges = this.edgeSpecs.map(es => {
+ const path = document.createElementNS(NS, 'path');
+ path.setAttribute('fill', 'none');
+ path.setAttribute('stroke', es.color || 'var(--edge-stroke)');
+ path.setAttribute('stroke-width', '1.6');
+ path.setAttribute('stroke-opacity', es.color ? '0.36' : '0.22');
+ path.setAttribute('stroke-linecap', 'round');
+ if (es.dashed) path.setAttribute('stroke-dasharray', '5 5');
+ svgEl.appendChild(path);
+
+ const dot = document.createElementNS(NS, 'circle');
+ dot.setAttribute('r', '2.8');
+ dot.setAttribute('fill', es.color || 'var(--edge-stroke)');
+ dot.setAttribute('fill-opacity', es.color ? '0.52' : '0.32');
+ svgEl.appendChild(dot);
+
+ return { ...es, path, dot };
+ });
+ return true;
+ },
+
+ clipToRect(cx, cy, tx, ty, hw, hh, pad = 6) {
+ const dx = tx - cx;
+ const dy = ty - cy;
+ if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) return { x: cx, y: cy };
+ const sx = Math.abs(dx) > 0.001 ? (hw + pad) / Math.abs(dx) : Infinity;
+ const sy = Math.abs(dy) > 0.001 ? (hh + pad) / Math.abs(dy) : Infinity;
+ const t = Math.min(sx, sy, 1);
+ return { x: cx + dx * t, y: cy + dy * t };
+ },
+
+ renderFrame(ts) {
+ const gate = document.getElementById('auth-gate-view');
+ const card = document.getElementById('auth-gate-card');
+ if (!gate || !card || gate.classList.contains('hidden')) {
+ this.stop();
+ return;
+ }
+
+ const rect = gate.getBoundingClientRect();
+ const vw = rect.width || window.innerWidth;
+ const vh = rect.height || window.innerHeight;
+ const cardRect = card.getBoundingClientRect();
+ const centerCx = (cardRect.left - rect.left) + cardRect.width / 2;
+ const centerCy = (cardRect.top - rect.top) + cardRect.height / 2;
+ const centerHw = cardRect.width / 2;
+ const centerHh = cardRect.height / 2;
+
+ const reduced = prefersReducedMotion();
+ const elapsed = reduced ? 0 : (ts - this.startTime);
+ this.curPx += (this.targetPx - this.curPx) * 0.06;
+ this.curPy += (this.targetPy - this.curPy) * 0.06;
+
+ const isNarrow = vw < 640;
+ const nodeMap = new Map();
+
+ this.nodes.forEach(n => {
+ let rx = n.rx;
+ let ry = n.ry;
+ if (isNarrow) {
+ if (n.id === 'ab2') { rx = -0.04; ry = 0.42; }
+ else if (n.id === 'ab3') { rx = 1.04; ry = 0.58; }
+ else if (n.id === 'ab0') { rx = 0.18; ry = 0.10; }
+ else if (n.id === 'ab1') { rx = 0.82; ry = 0.11; }
+ else if (n.id === 'ab4') { rx = 0.18; ry = 0.91; }
+ else if (n.id === 'ab5') { rx = 0.82; ry = 0.90; }
+ }
+ const driftX = reduced ? 0 : Math.sin(elapsed * n.spX + n.ph) * n.ampX;
+ const driftY = reduced ? 0 : Math.cos(elapsed * n.spY + n.ph * 1.3) * n.ampY;
+ const cx = vw * rx + driftX + this.curPx * n.depth;
+ const cy = vh * ry + driftY + this.curPy * n.depth;
+ n.cx = cx;
+ n.cy = cy;
+ nodeMap.set(n.id, n);
+ if (n.el) {
+ n.el.style.transform = `translate3d(${(cx - n.w / 2).toFixed(1)}px, ${(cy - n.h / 2).toFixed(1)}px, 0)`;
+ }
+ });
+
+ this.edges.forEach(ed => {
+ const a = nodeMap.get(ed.from);
+ if (!a) return;
+ let p1, p2;
+ if (ed.to === 'center') {
+ p1 = this.clipToRect(a.cx, a.cy, centerCx, centerCy, a.w / 2, a.h / 2, 5);
+ p2 = this.clipToRect(centerCx, centerCy, a.cx, a.cy, centerHw, centerHh, 4);
+ } else {
+ const b = nodeMap.get(ed.to);
+ if (!b) return;
+ p1 = this.clipToRect(a.cx, a.cy, b.cx, b.cy, a.w / 2, a.h / 2, 5);
+ p2 = this.clipToRect(b.cx, b.cy, a.cx, a.cy, b.w / 2, b.h / 2, 5);
+ }
+ const mx = (p1.x + p2.x) / 2;
+ const my = (p1.y + p2.y) / 2;
+ const dx = p2.x - p1.x;
+ const dy = p2.y - p1.y;
+ const len = Math.hypot(dx, dy) || 1;
+ const bend = ed.to === 'center' ? 14 : 18;
+ const qx = mx - (dy / len) * bend;
+ const qy = my + (dx / len) * bend;
+ ed.path.setAttribute('d', `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${qx.toFixed(1)} ${qy.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`);
+ ed.dot.setAttribute('cx', p2.x.toFixed(1));
+ ed.dot.setAttribute('cy', p2.y.toFixed(1));
+ });
+
+ // 배경 도트 그리드 미세 시차 이동
+ gate.style.backgroundPosition = `${(this.curPx * 0.35).toFixed(1)}px ${(this.curPy * 0.35).toFixed(1)}px`;
+
+ if (!reduced && this.running) {
+ this.rafId = requestAnimationFrame((t) => this.renderFrame(t));
+ }
+ },
+
+ start() {
+ this.bindInputOnce();
+ if (!this.nodes.length && !this.buildDom()) return;
+ if (this.running) return;
+ this.running = true;
+ this.startTime = performance.now();
+ this.rafId = requestAnimationFrame((t) => this.renderFrame(t));
+ },
+
+ stop() {
+ this.running = false;
+ if (this.rafId) {
+ cancelAnimationFrame(this.rafId);
+ this.rafId = null;
+ }
+ }
+ };
+
  function showAuthGate(mode = 'loading', message = '') {
  const gate = document.getElementById('auth-gate-view');
  const home = document.getElementById('home-view');
@@ -14802,6 +15149,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  gate.hidden = false;
  gate.style.display = 'flex';
  gate.classList.remove('hidden');
+ AuthBgCanvas.start();
  }
 
  if (mode === 'loading') {
@@ -14824,6 +15172,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  }
 
  function hideAuthGateAndShowApp() {
+ AuthBgCanvas.stop();
  const gate = document.getElementById('auth-gate-view');
  const home = document.getElementById('home-view');
  if (gate) {
