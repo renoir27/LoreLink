@@ -9,7 +9,7 @@
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
  <meta name="apple-mobile-web-app-title" content="LoreLink" />
- <meta name="lorelink-release" content="r39-20261228" />
+ <meta name="lorelink-release" content="r40-20261231" />
  <title>LoreLink — 나만의 서재 & 인물관계도</title>
  <meta name="description" content="책·게임·만화·기타 작품의 인물관계도와 감상 기록을 정리하는 나만의 서재 웹앱" />
  <meta property="og:type" content="website" />
@@ -1193,6 +1193,140 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  html.dark .shelf-drag-ghost {
  filter: drop-shadow(0 24px 32px rgba(0, 0, 0, 0.72));
  }
+ /* =========================================================================
+ 5. 작품별 캔버스 배경 & 인물카드 스킨 (5종 · 모든 카드 상단 세력바 통일)
+ ========================================================================= */
+ /* 캔버스 배경 스킨 (배경 톤 · 기본 관계선 색 · 자막 로그 가독성) */
+ #canvas-view[data-canvas-skin="cork"] {
+ --canvas-bg: #B98758;
+ --edge-stroke: #C82829;
+ }
+ #canvas-view[data-canvas-skin="cork"] #canvas-container {
+ background-color: #B98758;
+ box-shadow: inset 0 0 72px rgba(62, 34, 12, 0.34);
+ }
+ #canvas-view[data-canvas-skin="cork"] .canvas-log-text {
+ color: #FFFDF8 !important;
+ text-shadow: 0 1px 4px rgba(54, 28, 10, 0.72), 0 0 10px rgba(54, 28, 10, 0.45);
+ }
+
+ #canvas-view[data-canvas-skin="parchment"] {
+ --canvas-bg: #F3EAD6;
+ --edge-stroke: #5C4328;
+ }
+ #canvas-view[data-canvas-skin="parchment"] #canvas-container {
+ background-color: #F3EAD6;
+ box-shadow: inset 0 0 68px rgba(120, 88, 44, 0.18);
+ }
+ #canvas-view[data-canvas-skin="parchment"] .canvas-log-text {
+ color: #3B2A1A !important;
+ text-shadow: 0 0 6px #F3EAD6, 0 0 12px #F3EAD6;
+ }
+
+ #canvas-view[data-canvas-skin="blueprint"] {
+ --canvas-bg: #0E2A47;
+ --edge-stroke: #7DD3FC;
+ }
+ #canvas-view[data-canvas-skin="blueprint"] #canvas-container {
+ background-color: #0E2A47;
+ box-shadow: inset 0 0 76px rgba(4, 14, 28, 0.46);
+ }
+ #canvas-view[data-canvas-skin="blueprint"] .canvas-log-text {
+ color: #E0F2FE !important;
+ text-shadow: 0 1px 4px rgba(6, 20, 38, 0.8), 0 0 10px rgba(14, 42, 71, 0.7);
+ }
+
+ #canvas-view[data-canvas-skin="notebook"] {
+ --canvas-bg: #FCFBF8;
+ --edge-stroke: #334155;
+ }
+ html.dark #canvas-view[data-canvas-skin="notebook"] {
+ --canvas-bg: #101622;
+ --edge-stroke: #94A3B8;
+ }
+
+ /* 인물카드 스킨 (상단 세력 색상바 위치 전 스킨 통일) */
+ #canvas-view[data-card-skin="cork"] #nodes-layer [data-node-id] {
+ border-radius: 8px;
+ background: #FFFDF7 !important;
+ border-color: #D6C3A5 !important;
+ box-shadow: 0 8px 18px -6px rgba(56, 31, 12, 0.34), 0 2px 5px rgba(56, 31, 12, 0.18);
+ }
+ #canvas-view[data-card-skin="cork"] #nodes-layer [data-node-id]::before {
+ content: "";
+ position: absolute;
+ top: -6px;
+ left: 50%;
+ width: 12px;
+ height: 12px;
+ transform: translateX(-50%);
+ border-radius: 9999px;
+ background: radial-gradient(circle at 35% 30%, #FF7A7A 0%, #DC2626 58%, #881337 100%);
+ box-shadow: 0 2px 4px rgba(40, 18, 8, 0.48), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+ z-index: 25;
+ pointer-events: none;
+ }
+ #canvas-view[data-card-skin="cork"] #nodes-layer [data-node-id] .node-visual {
+ border-radius: 7px;
+ }
+ #canvas-view[data-card-skin="cork"] #nodes-layer [data-node-id] .node-name-txt {
+ color: #1F2937 !important;
+ }
+ #canvas-view[data-card-skin="cork"] #nodes-layer [data-node-id] .node-role-txt {
+ color: #57534E !important;
+ }
+
+ #canvas-view[data-card-skin="parchment"] #nodes-layer [data-node-id] {
+ border-radius: 6px;
+ background: #FBF5E6 !important;
+ border-color: #B89F78 !important;
+ box-shadow: inset 0 0 0 3px #FBF5E6, inset 0 0 0 4px rgba(139, 108, 66, 0.32), 0 10px 22px -10px rgba(74, 52, 24, 0.36);
+ }
+ #canvas-view[data-card-skin="parchment"] #nodes-layer [data-node-id] .node-visual {
+ border-radius: 5px;
+ font-family: "Noto Serif KR", "AppleMyungjo", "Batang", Georgia, serif;
+ }
+ #canvas-view[data-card-skin="parchment"] #nodes-layer [data-node-id] .node-name-txt {
+ color: #2C1E12 !important;
+ }
+ #canvas-view[data-card-skin="parchment"] #nodes-layer [data-node-id] .node-role-txt {
+ color: #6B533B !important;
+ }
+
+ #canvas-view[data-card-skin="blueprint"] #nodes-layer [data-node-id] {
+ border-radius: 3px;
+ background: rgba(11, 35, 62, 0.94) !important;
+ border-color: rgba(125, 211, 252, 0.62) !important;
+ box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.16), 0 10px 24px -10px rgba(2, 10, 22, 0.65);
+ }
+ #canvas-view[data-card-skin="blueprint"] #nodes-layer [data-node-id] .node-visual {
+ border-radius: 2px;
+ }
+ #canvas-view[data-card-skin="blueprint"] #nodes-layer [data-node-id] .node-name-txt {
+ color: #F0F9FF !important;
+ letter-spacing: -0.01em;
+ }
+ #canvas-view[data-card-skin="blueprint"] #nodes-layer [data-node-id] .node-role-txt {
+ color: #93C5FD !important;
+ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+ font-size: 10.5px;
+ }
+
+ #canvas-view[data-card-skin="notebook"] #nodes-layer [data-node-id] {
+ border-radius: 10px;
+ background: #FFFFFF !important;
+ border-color: rgba(15, 23, 42, 0.18) !important;
+ box-shadow: 0 3px 0 0 rgba(15, 23, 42, 0.06), 0 8px 18px -10px rgba(15, 23, 42, 0.18);
+ }
+ html.dark #canvas-view[data-card-skin="notebook"] #nodes-layer [data-node-id] {
+ background: #162033 !important;
+ border-color: rgba(148, 163, 184, 0.24) !important;
+ box-shadow: 0 3px 0 0 rgba(0, 0, 0, 0.35), 0 10px 20px -10px rgba(0, 0, 0, 0.6);
+ }
+ #canvas-view[data-card-skin="notebook"] #nodes-layer [data-node-id] .node-visual {
+ border-radius: 9px;
+ }
+
  </style>
 </head>
 <body class="min-h-full">
@@ -1725,6 +1859,17 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  { id: 'note', label: '노트' }
  ];
  const FULL_BADGE_PRESETS = ['PS', 'XB', 'NS', 'PC'];
+ const CANVAS_SKINS = [
+ { id: 'default', label: '에디토리얼', swatch: 'linear-gradient(135deg, #F8FAFC 50%, #0F172A 50%)' },
+ { id: 'cork', label: '수사 보드', swatch: 'linear-gradient(135deg, #C79563 0%, #96643A 100%)' },
+ { id: 'parchment', label: '양피지', swatch: 'linear-gradient(135deg, #F5ECD7 0%, #DEC9A4 100%)' },
+ { id: 'blueprint', label: '청사진', swatch: 'linear-gradient(135deg, #164473 0%, #0B2340 100%)' },
+ { id: 'notebook', label: '모눈 수첩', swatch: 'linear-gradient(135deg, #FFFFFF 0%, #DCE4EF 100%)' }
+ ];
+ const VALID_SKIN_IDS = new Set(CANVAS_SKINS.map(s => s.id));
+ function sanitizeSkinId(raw) {
+ return (typeof raw === 'string' && VALID_SKIN_IDS.has(raw.trim())) ? raw.trim() : 'default';
+ }
  const LIT_BAR_PALETTES = [
  { id: '#F59E0B', name: '앰버 옐로', hex: '#F59E0B' },
  { id: '#DC2626', name: '크림슨 레드', hex: '#DC2626' },
@@ -2465,6 +2610,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  logs: cleanLogs,
  coverStyle: sanitizeCoverStyle(w.coverStyle, typeof w.media === 'string' && w.media.trim() ? w.media.trim() : '책'),
  coverBadge: sanitizeCoverBadge(w.coverBadge),
+ canvasSkin: sanitizeSkinId(w.canvasSkin),
+ cardSkin: sanitizeSkinId(w.cardSkin),
  coverColor: sanitizeCoverColor(w.coverColor),
  coverImage: safeCoverImg,
  coverImageSourceUrl: sanitizeSafeImageUrl(w.coverImageSourceUrl ?? '', { allowIdbRef: false }) || '',
@@ -2671,6 +2818,8 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  if (!Array.isArray(w.logs)) w.logs = [];
  w.coverStyle = sanitizeCoverStyle(w.coverStyle, w.media);
  w.coverBadge = sanitizeCoverBadge(w.coverBadge);
+ w.canvasSkin = sanitizeSkinId(w.canvasSkin);
+ w.cardSkin = sanitizeSkinId(w.cardSkin);
  w.coverColor = sanitizeCoverColor(w.coverColor);
  const checkedImg = sanitizeSafeImageUrl(w.coverImage ?? '');
  w.coverImage = checkedImg || '';
@@ -11140,12 +11289,87 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  <span class="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
  style="background: var(--bg-elevated); color: var(--text-primary);">${ICONS.copy(14)}</span>
  </button>
+
+ <!-- 작품별 캔버스 배경 & 인물카드 스킨 선택 (기본: 에디토리얼 · 개별 조합 가능) -->
+ <div class="p-3.5 rounded-2xl border space-y-3" style="background: var(--bg-subtle); border-color: var(--border-hairline);">
+ <div class="flex items-center justify-between gap-2">
+ <div class="flex items-center gap-1.5">
+ <span style="color: var(--text-primary);">${ICONS.palette(14)}</span>
+ <span class="text-[13px] font-bold">캔버스 · 인물카드 스킨</span>
+ </div>
+ <button type="button" id="ws-skin-reset" class="text-[11px] font-semibold underline" style="color: var(--text-muted);">기본값</button>
+ </div>
+
+ <div>
+ <div class="text-[10.5px] font-bold mb-1.5" style="color: var(--text-muted);">캔버스 배경</div>
+ <div id="ws-canvas-skin-list" class="flex flex-wrap gap-1.5"></div>
+ </div>
+
+ <div>
+ <div class="text-[10.5px] font-bold mb-1.5" style="color: var(--text-muted);">인물카드</div>
+ <div id="ws-card-skin-list" class="flex flex-wrap gap-1.5"></div>
+ </div>
+ </div>
  </div>
 
  <div class="mt-4 pt-3 border-t text-center text-[11px]" style="border-color: var(--border-hairline); color: var(--text-muted);">
  계정 · 화면 테마 · 백업은 서재 우측 상단 설정에서 관리합니다
  </div>
  `);
+
+ const renderSkinChips = () => {
+ const curCanvas = sanitizeSkinId(activeWork.canvasSkin);
+ const curCard = sanitizeSkinId(activeWork.cardSkin);
+ const cList = document.getElementById('ws-canvas-skin-list');
+ const kList = document.getElementById('ws-card-skin-list');
+ const resetBtn = document.getElementById('ws-skin-reset');
+ if (resetBtn) {
+ resetBtn.classList.toggle('hidden', curCanvas === 'default' && curCard === 'default');
+ }
+ const buildChip = (sk, isActive, attrName) => `
+ <button type="button" ${attrName}="${sk.id}"
+ class="h-8 px-2.5 rounded-full border text-[11.5px] font-semibold inline-flex items-center gap-1.5 transition active:scale-95"
+ style="background: ${isActive ? 'var(--accent-solid)' : 'var(--bg-elevated)'}; color: ${isActive ? 'var(--accent-solid-fg)' : 'var(--text-secondary)'}; border-color: ${isActive ? 'var(--accent-solid)' : 'var(--border-strong)'};">
+ <span class="w-3 h-3 rounded-full shrink-0 border border-black/15" style="background: ${sk.swatch};"></span>
+ <span>${sk.label}</span>
+ </button>
+ `;
+ if (cList) {
+ cList.innerHTML = CANVAS_SKINS.map(sk => buildChip(sk, curCanvas === sk.id, 'data-ws-cskin')).join('');
+ cList.querySelectorAll('[data-ws-cskin]').forEach(btn => {
+ btn.onclick = () => {
+ activeWork.canvasSkin = sanitizeSkinId(btn.dataset.wsCskin);
+ activeWork.updatedAt = Date.now();
+ renderSkinChips();
+ renderCanvas();
+ AutosaveScheduler.scheduleWorkSave(activeWork.id, { delayMs: 400 });
+ };
+ });
+ }
+ if (kList) {
+ kList.innerHTML = CANVAS_SKINS.map(sk => buildChip(sk, curCard === sk.id, 'data-ws-kskin')).join('');
+ kList.querySelectorAll('[data-ws-kskin]').forEach(btn => {
+ btn.onclick = () => {
+ activeWork.cardSkin = sanitizeSkinId(btn.dataset.wsKskin);
+ activeWork.updatedAt = Date.now();
+ renderSkinChips();
+ renderCanvas();
+ AutosaveScheduler.scheduleWorkSave(activeWork.id, { delayMs: 400 });
+ };
+ });
+ }
+ };
+ renderSkinChips();
+
+ document.getElementById('ws-skin-reset').onclick = () => {
+ activeWork.canvasSkin = 'default';
+ activeWork.cardSkin = 'default';
+ activeWork.updatedAt = Date.now();
+ renderSkinChips();
+ renderCanvas();
+ AutosaveScheduler.scheduleWorkSave(activeWork.id, { delayMs: 400 });
+ showToast('기본 에디토리얼 스킨으로 되돌렸습니다');
+ };
 
  document.getElementById('ws-close').onclick = closeModal;
  document.getElementById('ws-edit-work').onclick = () => openWorkFormModal(activeWork.id);
@@ -12542,6 +12766,66 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
 
  if (zoomPct) zoomPct.textContent = `${Math.round(safeScale * 100)}%`;
 
+ const activeWork = getActiveWork();
+ const canvasSkin = sanitizeSkinId(activeWork?.canvasSkin);
+ const cardSkin = sanitizeSkinId(activeWork?.cardSkin);
+ const canvasView = document.getElementById('canvas-view');
+ if (canvasView) {
+ if (canvasView.dataset.canvasSkin !== canvasSkin) canvasView.dataset.canvasSkin = canvasSkin;
+ if (canvasView.dataset.cardSkin !== cardSkin) canvasView.dataset.cardSkin = cardSkin;
+ }
+
+ if (canvasSkin === 'cork') {
+ // 사실적인 코르크 보드 질감 (다층 입자 반점 + 미세 섬유결 + 따뜻한 황토 그라데이션)
+ const tile = Math.max(36, Math.round(96 * safeScale));
+ const grainTile = Math.max(18, Math.round(44 * safeScale));
+ container.style.backgroundImage = [
+ 'radial-gradient(circle at 18% 26%, rgba(86, 48, 18, 0.28) 1.3px, transparent 1.7px)',
+ 'radial-gradient(circle at 74% 62%, rgba(255, 224, 182, 0.26) 1.1px, transparent 1.6px)',
+ 'radial-gradient(circle at 46% 82%, rgba(72, 38, 14, 0.22) 1.6px, transparent 2.2px)',
+ 'radial-gradient(circle at 84% 22%, rgba(112, 66, 28, 0.24) 1.2px, transparent 1.8px)',
+ 'repeating-linear-gradient(128deg, rgba(96, 56, 22, 0.07) 0px, rgba(96, 56, 22, 0.07) 2px, transparent 2px, transparent 7px)',
+ 'linear-gradient(160deg, #C79563 0%, #B78454 52%, #A67346 100%)'
+ ].join(', ');
+ container.style.backgroundSize = `${grainTile}px ${grainTile}px, ${grainTile}px ${grainTile}px, ${tile}px ${tile}px, ${tile}px ${tile}px, ${tile}px ${tile}px, 100% 100%`;
+ container.style.backgroundPosition = `${safeX}px ${safeY}px, ${safeX + 17}px ${safeY + 11}px, ${safeX}px ${safeY}px, ${safeX + 29}px ${safeY + 19}px, ${safeX}px ${safeY}px, 0 0`;
+ } else if (canvasSkin === 'parchment') {
+ const tile = Math.max(48, Math.round(120 * safeScale));
+ container.style.backgroundImage = [
+ 'radial-gradient(circle at 25% 30%, rgba(139, 108, 66, 0.08) 1px, transparent 1.5px)',
+ 'radial-gradient(circle at 72% 74%, rgba(168, 132, 82, 0.07) 1.2px, transparent 1.8px)',
+ 'repeating-linear-gradient(0deg, rgba(139, 108, 66, 0.03) 0px, rgba(139, 108, 66, 0.03) 1px, transparent 1px, transparent 28px)',
+ 'radial-gradient(circle at 50% 45%, #F8F1E1 0%, #EFE3C8 100%)'
+ ].join(', ');
+ container.style.backgroundSize = `${tile}px ${tile}px, ${tile}px ${tile}px, 100% ${Math.max(18, 28 * safeScale)}px, 100% 100%`;
+ container.style.backgroundPosition = `${safeX}px ${safeY}px, ${safeX + 23}px ${safeY + 17}px, 0 ${safeY}px, 0 0`;
+ } else if (canvasSkin === 'blueprint') {
+ if (safeScale < 0.25) {
+ container.style.backgroundImage = 'none';
+ } else {
+ const minor = 24 * safeScale;
+ const major = 120 * safeScale;
+ container.style.backgroundImage = [
+ 'linear-gradient(to right, rgba(125, 211, 252, 0.16) 1px, transparent 1px)',
+ 'linear-gradient(to bottom, rgba(125, 211, 252, 0.16) 1px, transparent 1px)',
+ 'linear-gradient(to right, rgba(125, 211, 252, 0.07) 1px, transparent 1px)',
+ 'linear-gradient(to bottom, rgba(125, 211, 252, 0.07) 1px, transparent 1px)'
+ ].join(', ');
+ container.style.backgroundSize = `${major}px ${major}px, ${major}px ${major}px, ${minor}px ${minor}px, ${minor}px ${minor}px`;
+ container.style.backgroundPosition = `${safeX}px ${safeY}px, ${safeX}px ${safeY}px, ${safeX}px ${safeY}px, ${safeX}px ${safeY}px`;
+ }
+ } else if (canvasSkin === 'notebook') {
+ if (safeScale < 0.25) {
+ container.style.backgroundImage = 'none';
+ } else {
+ const isDark = document.documentElement.classList.contains('dark');
+ const gridLine = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(59, 130, 246, 0.11)';
+ const step = 24 * safeScale;
+ container.style.backgroundImage = `linear-gradient(to right, ${gridLine} 1px, transparent 1px), linear-gradient(to bottom, ${gridLine} 1px, transparent 1px)`;
+ container.style.backgroundSize = `${step}px ${step}px, ${step}px ${step}px`;
+ container.style.backgroundPosition = `${safeX}px ${safeY}px, ${safeX}px ${safeY}px`;
+ }
+ } else {
  if (safeScale < 0.25) {
  container.style.backgroundImage = 'none';
  } else {
@@ -12549,6 +12833,7 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  container.style.backgroundImage = `radial-gradient(var(--canvas-dot) ${dotSize}px, transparent ${dotSize}px)`;
  container.style.backgroundSize = `${24 * safeScale}px ${24 * safeScale}px`;
  container.style.backgroundPosition = `${safeX}px ${safeY}px`;
+ }
  }
 
  world.style.transform = `translate(${safeX}px, ${safeY}px) scale(${safeScale})`;
@@ -13112,11 +13397,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  ` : ''}
  <div class="min-w-0 flex-1">
  <div class="flex items-center gap-1.5 min-w-0">
- <div class="text-[13.5px] font-bold leading-snug truncate" style="color: var(--text-primary);">${escapeHtml(node.name)}</div>
+ <div class="node-name-txt text-[13.5px] font-bold leading-snug truncate" style="color: var(--text-primary);">${escapeHtml(node.name)}</div>
  ${node.exited ? `<span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded shrink-0 max-w-[70px] truncate" style="background: var(--bg-muted); color: var(--text-muted);" title="${escapeHtml(exitBadgeText)}">${escapeHtml(exitBadgeText)}</span>` : ''}
  </div>
  <div class="flex items-center gap-1 mt-0.5 min-w-0">
- <div class="text-[11px] font-medium truncate flex-1" style="color: var(--text-secondary);">${escapeHtml(node.role || '')}</div>
+ <div class="node-role-txt text-[11px] font-medium truncate flex-1" style="color: var(--text-secondary);">${escapeHtml(node.role || '')}</div>
  ${node.memo ? `<span class="shrink-0 opacity-60" style="color: var(--text-muted);" title="상세 메모 있음 (꾹 눌러 확인)">${ICONS.fileText(11)}</span>` : ''}
  </div>
  </div>
@@ -14511,11 +14796,11 @@ html.dark .dark\:ring-white\/25 { --tw-ring-color: rgb(255 255 255 / 0.25); }
  17. 오프라인 실행 · 선택형 PWA 서비스 워커 · 오리진 안내 (LL-39, LL-44)
  ========================================================================= */
  const AppOfflineManager = {
- APP_VERSION: 'r39-20261228',
- RELEASE_ID: 'r39-20261228',
- MANIFEST_PATH: './manifest.r39-20261228.json',
+ APP_VERSION: 'r40-20261231',
+ RELEASE_ID: 'r40-20261231',
+ MANIFEST_PATH: './manifest.r40-20261231.json',
  SHELL_CACHE_PREFIX: 'lorelink-shell-',
- SHELL_CACHE_NAME: 'lorelink-shell-r39-20261228',
+ SHELL_CACHE_NAME: 'lorelink-shell-r40-20261231',
  online: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
  swStatus: 'single-file', // 'single-file' | 'registering' | 'active' | 'update-ready' | 'not-ready' | 'unsupported'
  swRegistration: null,
